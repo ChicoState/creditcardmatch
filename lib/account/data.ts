@@ -103,6 +103,31 @@ export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyData |
     : null;
 }
 
+export async function getCurrentCardIds(): Promise<number[]> {
+  let auth: Awaited<ReturnType<typeof createAuthServerClient>>;
+  try {
+    auth = await createAuthServerClient();
+  } catch {
+    // Public results can render when no request-scoped auth context exists.
+    return [];
+  }
+  const {
+    data: { user },
+    error: userError,
+  } = await auth.auth.getUser();
+
+  if (userError) return [];
+  if (!user) return [];
+
+  const { data, error } = await auth
+    .from('user_card_roster')
+    .select('card_id')
+    .eq('user_id', user.id);
+
+  if (error) throw new Error('Unable to load your current cards.');
+  return (data ?? []).map((row) => Number(row.card_id));
+}
+
 export async function getCurrentCardsPageData(
   user?: Awaited<ReturnType<typeof getAuthenticatedUser>>,
   auth?: Awaited<ReturnType<typeof createAuthServerClient>>,
