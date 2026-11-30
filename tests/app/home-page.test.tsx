@@ -40,10 +40,9 @@ describe('HomePage', () => {
       'href',
       '/survey',
     );
-    expect(screen.getByRole('link', { name: 'START FRESH' })).toHaveAttribute(
-      'href',
-      '/results',
-    );
+    expect(
+      screen.getByRole('link', { name: 'SEE CARD CATALOG' }),
+    ).toHaveAttribute('href', '/results');
   });
 
   it('sets the document language for assistive technologies', async () => {
