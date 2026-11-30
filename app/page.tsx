@@ -55,9 +55,9 @@ export default async function HomePage() {
           </section>
 
           <section className={styles.landingColumn}>
-            <h2>Want a blank slate?</h2>
+            <h2>View All Cards</h2>
             <Link className="primary-action" href="/results">
-              START FRESH
+              SEE CARD CATALOG
             </Link>
           </section>
         </div>

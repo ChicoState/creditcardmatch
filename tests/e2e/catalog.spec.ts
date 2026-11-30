@@ -43,7 +43,7 @@ test('issue #2: a visitor can browse a non-empty active catalog', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'START FRESH' }).click();
+  await page.getByRole('link', { name: 'SEE CARD CATALOG' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Our Recommendations' }),
