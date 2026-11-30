@@ -48,6 +48,167 @@ export interface SurveySubmission {
   };
 }
 
+function hasExactFields(
+  value: unknown,
+  fields: readonly string[],
+): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    Reflect.ownKeys(value).length === fields.length &&
+    fields.every((field) => Object.hasOwn(value, field))
+  );
+}
+
+function isUniqueStringArray(
+  value: unknown,
+  allowed: readonly string[],
+  maximum = allowed.length,
+): value is string[] {
+  if (!Array.isArray(value) || value.length > maximum) return false;
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (typeof item !== 'string' || !allowed.includes(item) || seen.has(item)) {
+      return false;
+    }
+    seen.add(item);
+  }
+  return true;
+}
+
+function isFilterPreferenceArray(
+  value: unknown,
+): value is SurveySubmission['card_filter_preferences'] {
+  if (!Array.isArray(value) || value.length > SURVEY_FILTER_SLUGS.length) {
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (
+      !hasExactFields(item, ['filter_slug', 'preference']) ||
+      typeof item.filter_slug !== 'string' ||
+      !SURVEY_FILTER_SLUGS.includes(item.filter_slug) ||
+      (item.preference !== 'want' && item.preference !== 'avoid') ||
+      seen.has(item.filter_slug)
+    ) {
+      return false;
+    }
+    seen.add(item.filter_slug);
+  }
+  return true;
+}
+
+function isCategorySpendArray(
+  value: unknown,
+  priorityCategories: readonly string[],
+): value is SurveySubmission['category_monthly_spend'] {
+  if (!Array.isArray(value) || value.length !== priorityCategories.length) {
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (
+      !hasExactFields(item, ['category_slug', 'monthly_amount']) ||
+      typeof item.category_slug !== 'string' ||
+      !priorityCategories.includes(item.category_slug) ||
+      seen.has(item.category_slug) ||
+      typeof item.monthly_amount !== 'number' ||
+      !Number.isFinite(item.monthly_amount) ||
+      item.monthly_amount <= 0 ||
+      // user_category_spend.monthly_amount is DECIMAL(10,2).
+      item.monthly_amount > 99_999_999.99
+    ) {
+      return false;
+    }
+    seen.add(item.category_slug);
+  }
+  return true;
+}
+
+export function isSurveySubmission(value: unknown): value is SurveySubmission {
+  if (
+    !hasExactFields(value, [
+      'accepts_annual_fee',
+      'card_filter_preferences',
+      'category_monthly_spend',
+      'credit_score_band',
+      'extra_benefit_slugs',
+      'income_range',
+      'primary_goal',
+      'priority_category_slugs',
+      'user_filter_preferences',
+      'user_preferences',
+    ])
+  ) {
+    return false;
+  }
+
+  const preferences = value.user_preferences;
+  const cardFilters = value.card_filter_preferences;
+  const userFilters = value.user_filter_preferences;
+  return (
+    typeof value.accepts_annual_fee === 'boolean' &&
+    hasOption(INCOME_RANGE_OPTIONS, value.income_range) &&
+    hasOption(CREDIT_SCORE_OPTIONS, value.credit_score_band) &&
+    hasOption(PRIMARY_GOAL_OPTIONS, value.primary_goal) &&
+    isUniqueStringArray(
+      value.priority_category_slugs,
+      SURVEY_CATEGORIES.map((category) => category.slug),
+      SURVEY_CONFIG.priorityCategories.maxSelections,
+    ) &&
+    isCategorySpendArray(
+      value.category_monthly_spend,
+      value.priority_category_slugs,
+    ) &&
+    isUniqueStringArray(
+      value.extra_benefit_slugs,
+      EXTRA_BENEFIT_OPTIONS.map((benefit) => benefit.value),
+    ) &&
+    (!value.extra_benefit_slugs.includes('none') ||
+      value.extra_benefit_slugs.length === 1) &&
+    isFilterPreferenceArray(cardFilters) &&
+    isFilterPreferenceArray(userFilters) &&
+    cardFilters.length === userFilters.length &&
+    cardFilters.every((cardPreference) =>
+      userFilters.some(
+        (userPreference) =>
+          userPreference.filter_slug === cardPreference.filter_slug &&
+          userPreference.preference === cardPreference.preference,
+      ),
+    ) &&
+    hasExactFields(preferences, [
+      'accepts_annual_fee',
+      'wants_travel_rewards',
+    ]) &&
+    preferences.accepts_annual_fee === value.accepts_annual_fee &&
+    typeof preferences.wants_travel_rewards === 'boolean'
+  );
+}
+
+export function surveySubmissionToFormValues(
+  submission: SurveySubmission,
+): SurveyFormValues {
+  return {
+    acceptsAnnualFee: submission.accepts_annual_fee,
+    categorySpend: Object.fromEntries(
+      SURVEY_CATEGORIES.map((category) => [
+        category.slug,
+        String(
+          submission.category_monthly_spend.find(
+            (item) => item.category_slug === category.slug,
+          )?.monthly_amount ?? '',
+        ),
+      ]),
+    ),
+    creditScore: submission.credit_score_band,
+    extraBenefits: submission.extra_benefit_slugs,
+    incomeRange: submission.income_range,
+    primaryGoal: submission.primary_goal,
+    priorityCategories: submission.priority_category_slugs,
+  };
+}
+
 export const SURVEY_CATEGORIES = [
   {
     label: 'Groceries',
@@ -159,8 +320,8 @@ export const SURVEY_FILTER_SLUGS = [
 
 function hasOption(
   options: readonly EnumeratedOption[],
-  value: string,
-): boolean {
+  value: unknown,
+): value is string {
   return options.some((option) => option.value === value);
 }
 
@@ -184,6 +345,17 @@ function filterForAnswer(
   answer: string | boolean | null,
 ): string | undefined {
   return mapping[String(answer)];
+}
+
+function uniqueFilterPreferences(
+  preferences: SurveySubmission['card_filter_preferences'],
+): SurveySubmission['card_filter_preferences'] {
+  return preferences.filter(
+    (preference, index) =>
+      preferences.findIndex(
+        (candidate) => candidate.filter_slug === preference.filter_slug,
+      ) === index,
+  );
 }
 
 export function deriveSurveySubmission(
@@ -234,16 +406,9 @@ export function deriveSurveySubmission(
   }
 
   const categoryMonthlySpend = priorityCategorySlugs.flatMap((categorySlug) => {
-    const category = SURVEY_CATEGORIES.find(
-      (option) => option.slug === categorySlug,
-    );
     const amount = Number(values.categorySpend[categorySlug]);
 
-    if (
-      !category?.supportsSavedSpend ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    ) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       return [];
     }
 
@@ -255,9 +420,13 @@ export function deriveSurveySubmission(
     values.primaryGoal === 'travel_rewards' ||
     extraBenefitSlugs.includes('airport-travel-benefits');
 
+  const normalizedFilterPreferences = uniqueFilterPreferences(
+    cardFilterPreferences,
+  );
+
   return {
     accepts_annual_fee: acceptsAnnualFee,
-    card_filter_preferences: cardFilterPreferences,
+    card_filter_preferences: normalizedFilterPreferences,
     category_monthly_spend: categoryMonthlySpend,
     credit_score_band: hasOption(CREDIT_SCORE_OPTIONS, values.creditScore)
       ? values.creditScore
@@ -270,7 +439,7 @@ export function deriveSurveySubmission(
       ? values.primaryGoal
       : 'cash_back',
     priority_category_slugs: priorityCategorySlugs,
-    user_filter_preferences: cardFilterPreferences,
+    user_filter_preferences: normalizedFilterPreferences,
     user_preferences: {
       accepts_annual_fee: acceptsAnnualFee,
       wants_travel_rewards: wantsTravelRewards,

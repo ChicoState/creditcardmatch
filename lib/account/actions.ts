@@ -14,7 +14,7 @@ import { prepareAvatar } from './avatar';
 import { ownedAvatarPath } from './server';
 import { AVATAR_MAX_BYTES, validateAccountField } from './validation';
 import { selectVisibleCatalogCards } from '../catalog/visibility';
-import type { SurveySubmission } from '../config/survey';
+import { isSurveySubmission } from '../config/survey';
 import { parseCardRequest } from '../card-requests/validation';
 
 export interface AccountSaveResult {
@@ -271,56 +271,61 @@ export async function saveCardRosterAction(formData: FormData): Promise<void> {
   revalidatePath('/account/dashboard');
 }
 
+export interface SurveySaveResult {
+  ok: boolean;
+  requiresAuth?: boolean;
+  error?: string;
+}
+
 export async function saveSurveyAnswersAction(
-  submission: SurveySubmission,
-): Promise<void> {
-  if (!isPersistableSurveySubmission(submission)) return;
+  submission: unknown,
+): Promise<SurveySaveResult> {
+  if (!isSurveySubmission(submission)) {
+    return { ok: false, error: 'Those survey answers are invalid.' };
+  }
 
-  const user = await currentUser();
-  if (!user) return;
+  try {
+    const auth = await createAuthServerClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await auth.auth.getUser();
+    if (authError || !user) return { ok: false, requiresAuth: true };
 
-  const auth = await createAuthServerClient();
-  const { error: profileError } = await auth
-    .from('profiles')
-    .upsert({ id: user.id }, { onConflict: 'id' });
-  if (profileError) throw new Error('Unable to save your account profile.');
-
-  const { data: categories, error: categoryError } = await auth
-    .from('reward_categories')
-    .select('category_id, slug');
-  if (categoryError) throw new Error('Unable to save your spending answers.');
-
-  const categoryIdBySlug = new Map(
-    (categories ?? []).map((category) => [category.slug, category.category_id]),
-  );
-  const spendRows = submission.category_monthly_spend.flatMap((item) => {
-    const categoryId = categoryIdBySlug.get(item.category_slug);
-    return categoryId
-      ? [
-          {
-            user_id: user.id,
-            category_id: categoryId,
-            monthly_amount: item.monthly_amount,
-          },
-        ]
-      : [];
-  });
-
-  const { error: deleteError } = await auth
-    .from('user_category_spend')
-    .delete()
-    .eq('user_id', user.id);
-  if (deleteError) throw new Error('Unable to update your spending answers.');
-
-  if (spendRows.length > 0) {
-    const { error: insertError } = await auth
-      .from('user_category_spend')
-      .insert(spendRows);
-    if (insertError) throw new Error('Unable to update your spending answers.');
+    const { error } = await auth.rpc('save_survey_answers', {
+      p_submission: submission,
+    });
+    if (error)
+      return { ok: false, error: 'Unable to save your survey answers.' };
+  } catch {
+    return { ok: false, error: 'Unable to save your survey answers.' };
   }
 
   revalidatePath('/account');
   revalidatePath('/account/dashboard');
+  revalidatePath('/survey');
+  return { ok: true };
+}
+
+export async function clearSurveyAnswersAction(): Promise<SurveySaveResult> {
+  try {
+    const auth = await createAuthServerClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await auth.auth.getUser();
+    if (authError || !user) return { ok: false, requiresAuth: true };
+
+    const { error } = await auth.rpc('clear_survey_answers');
+    if (error)
+      return { ok: false, error: 'Unable to clear your saved survey.' };
+  } catch {
+    return { ok: false, error: 'Unable to clear your saved survey.' };
+  }
+
+  revalidatePath('/account');
+  revalidatePath('/survey');
+  return { ok: true };
 }
 
 export async function saveCategorySpendAction(
@@ -425,26 +430,4 @@ export async function reviewCardRequestAction(
   if (error) throw new Error('Unable to review the card request.');
 
   revalidatePath('/admin/card-requests');
-}
-
-function isPersistableSurveySubmission(submission: SurveySubmission): boolean {
-  if (!submission || !Array.isArray(submission.category_monthly_spend)) {
-    return false;
-  }
-
-  const seenCategories = new Set<string>();
-  return submission.category_monthly_spend.every((item) => {
-    if (
-      !item ||
-      typeof item.category_slug !== 'string' ||
-      seenCategories.has(item.category_slug) ||
-      !Number.isFinite(item.monthly_amount) ||
-      item.monthly_amount <= 0 ||
-      item.monthly_amount > 100_000_000
-    ) {
-      return false;
-    }
-    seenCategories.add(item.category_slug);
-    return true;
-  });
 }

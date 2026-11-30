@@ -11,6 +11,7 @@ import {
 } from '../lib/catalog/rank-cards';
 import type { CatalogCard, FilterRow } from '../lib/catalog/types';
 import {
+  clearSurveyAnswers,
   loadSurveyAnswers,
   SURVEY_STORAGE_KEY,
 } from '../lib/storage/survey-storage';
@@ -24,6 +25,7 @@ import { ComparisonCart } from './comparison-cart';
 import { CatalogCardView } from './catalog-card';
 import { ResultsFilterControls } from './results-filter-controls';
 import { SurveyAnswerSummary } from './survey-answer-summary';
+import type { SurveySubmission } from '../lib/config/survey';
 
 interface ResultsExplorerProps {
   activeFilters: string[];
@@ -33,6 +35,8 @@ interface ResultsExplorerProps {
   missingFilterSlugs?: string[];
   bookmarkedCardIds?: number[];
   isAuthenticated?: boolean;
+  savedSurveyAnswers?: SurveySubmission | null;
+  savedNotice?: boolean;
 }
 
 function subscribeToSurveyStorage() {
@@ -59,16 +63,18 @@ export function ResultsExplorer({
   missingFilterSlugs = [],
   bookmarkedCardIds = [],
   isAuthenticated = false,
+  savedSurveyAnswers = null,
+  savedNotice = false,
 }: ResultsExplorerProps) {
   const router = useRouter();
-  const surveyMode = mode === 'survey';
+  const surveyMode = mode === 'survey' || mode === 'saved';
   const [searchTerm, setSearchTerm] = useState('');
   const storedSurveyAnswers = useSyncExternalStore(
     subscribeToSurveyStorage,
     getBrowserSurveyStorageValue,
     getServerSurveyStorageValue,
   );
-  const surveyAnswers = useMemo(
+  const browserSurveyAnswers = useMemo(
     () =>
       surveyMode && storedSurveyAnswers
         ? loadSurveyAnswers({
@@ -79,14 +85,33 @@ export function ResultsExplorer({
         : null,
     [storedSurveyAnswers, surveyMode],
   );
+  const surveyAnswers =
+    mode === 'saved' ? savedSurveyAnswers : browserSurveyAnswers;
   const filterBySlug = useMemo(
     () => new Map(filters.map((filter) => [filter.slug, filter])),
     [filters],
   );
-  const searchedCards = useMemo(() => {
+  const { annualFeeFallbackCards, searchedCards } = useMemo(() => {
     const filteredCards = filterCards(cards, activeFilters);
-    return searchCards(filteredCards, searchTerm);
-  }, [activeFilters, cards, searchTerm]);
+    const annualFeeFallback =
+      surveyMode &&
+      activeFilters.includes('no-annual-fee') &&
+      filteredCards.length === 0
+        ? filterCards(
+            cards,
+            activeFilters.filter(
+              (filterSlug) => filterSlug !== 'no-annual-fee',
+            ),
+          )
+        : [];
+    const cardsToSearch =
+      annualFeeFallback.length > 0 ? annualFeeFallback : filteredCards;
+
+    return {
+      annualFeeFallbackCards: annualFeeFallback,
+      searchedCards: searchCards(cardsToSearch, searchTerm),
+    };
+  }, [activeFilters, cards, searchTerm, surveyMode]);
   const categoryMatchedCards = useMemo(
     () =>
       surveyMode && surveyAnswers
@@ -94,15 +119,19 @@ export function ResultsExplorer({
         : searchedCards,
     [searchedCards, surveyAnswers, surveyMode],
   );
-  const showingBroaderOptions =
+  const showingBroaderAnnualFeeOptions =
+    surveyMode && annualFeeFallbackCards.length > 0 && searchedCards.length > 0;
+  const showingBroaderCategoryOptions =
     surveyMode &&
     surveyAnswers !== null &&
     categoryMatchedCards.length === 0 &&
     searchedCards.length > 0;
+  const showingBroaderOptions =
+    showingBroaderAnnualFeeOptions || showingBroaderCategoryOptions;
   const categoryInfluenceMessage = surveyAnswers
     ? surveyAnswers.priority_category_slugs.length === 0
       ? 'No spending categories were selected.'
-      : showingBroaderOptions
+      : showingBroaderCategoryOptions
         ? 'No matching category rewards were found.'
         : 'Selected spending categories influenced this ranking.'
     : null;
@@ -119,6 +148,11 @@ export function ResultsExplorer({
     router.push(buildResultsHref(nextFilters, mode), { scroll: false });
   }
 
+  function clearSurveyData() {
+    clearSurveyAnswers();
+    router.push('/results');
+  }
+
   return (
     <>
       {missingFilterSlugs.length > 0 && (
@@ -126,6 +160,12 @@ export function ResultsExplorer({
           Your local database is missing filter(s):{' '}
           {missingFilterSlugs.join(', ')}. Run{' '}
           <code>npm run supabase:reset</code>.
+        </p>
+      )}
+      {savedNotice && (
+        <p className="saved-results-notice" role="status">
+          Your survey answers have been saved. These recommendations use your
+          saved answers and the current card catalog.
         </p>
       )}
       <ComparisonCart cards={cards} />
@@ -160,6 +200,12 @@ export function ResultsExplorer({
               {categoryInfluenceMessage && (
                 <p className="category-influence-summary">
                   {categoryInfluenceMessage}
+                </p>
+              )}
+              {showingBroaderAnnualFeeOptions && (
+                <p className="category-influence-summary">
+                  No cards matched your annual-fee preference, so broader
+                  options are shown while other filters remain active.
                 </p>
               )}
               <dl className="match-legend">
@@ -200,6 +246,13 @@ export function ResultsExplorer({
             </div>
           </details>
           {surveyAnswers && <SurveyAnswerSummary answers={surveyAnswers} />}
+          <button
+            className="secondary-action"
+            onClick={clearSurveyData}
+            type="button"
+          >
+            Clear survey answers
+          </button>
         </section>
       )}
 

@@ -1,4 +1,5 @@
 import type { CatalogCard, RewardCategoryRow } from '../catalog/types';
+import type { SurveySubmission } from '../config/survey';
 
 export interface AccountSpendSummary {
   categorySlug: string;
@@ -13,4 +14,10 @@ export interface AccountDashboardData {
   availableCards: CatalogCard[];
   rewardCategories: RewardCategoryRow[];
   spend: AccountSpendSummary[];
+  savedSurvey: SavedSurveyData | null;
+}
+
+export interface SavedSurveyData {
+  answers: SurveySubmission;
+  savedAt: string | null;
 }
