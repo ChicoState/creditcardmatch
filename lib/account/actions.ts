@@ -211,6 +211,7 @@ export async function addCardAction(formData: FormData): Promise<void> {
   if (error) throw new Error('Unable to add that card to your roster.');
 
   revalidatePath('/account/current-cards');
+  revalidatePath('/account/dashboard');
 }
 
 export async function removeCardAction(formData: FormData): Promise<void> {
@@ -228,6 +229,7 @@ export async function removeCardAction(formData: FormData): Promise<void> {
   if (error) throw new Error('Unable to remove that card from your roster.');
 
   revalidatePath('/account/current-cards');
+  revalidatePath('/account/dashboard');
 }
 
 export async function saveCardRosterAction(formData: FormData): Promise<void> {
@@ -266,6 +268,7 @@ export async function saveCardRosterAction(formData: FormData): Promise<void> {
   }
 
   revalidatePath('/account/current-cards');
+  revalidatePath('/account/dashboard');
 }
 
 export async function saveSurveyAnswersAction(
@@ -316,6 +319,54 @@ export async function saveSurveyAnswersAction(
     if (insertError) throw new Error('Unable to update your spending answers.');
   }
 
+  revalidatePath('/account');
+  revalidatePath('/account/dashboard');
+}
+
+export async function saveCategorySpendAction(
+  formData: FormData,
+): Promise<void> {
+  const user = await currentUser();
+  if (!user) return;
+
+  const categorySlug = formData.get('category_slug');
+  const monthlyAmount = Number(formData.get('monthly_amount'));
+  if (
+    typeof categorySlug !== 'string' ||
+    !categorySlug ||
+    !Number.isFinite(monthlyAmount) ||
+    monthlyAmount < 0 ||
+    monthlyAmount > 1_000_000
+  ) {
+    throw new Error('Enter a valid monthly spending amount.');
+  }
+
+  const auth = await createAuthServerClient();
+  const { error: profileError } = await auth
+    .from('profiles')
+    .upsert({ id: user.id }, { onConflict: 'id' });
+  if (profileError) throw new Error('Unable to save your account profile.');
+
+  const { data: category, error: categoryError } = await auth
+    .from('reward_categories')
+    .select('category_id')
+    .eq('slug', categorySlug)
+    .maybeSingle();
+  if (categoryError || !category) {
+    throw new Error('That spending category is not available.');
+  }
+
+  const { error } = await auth.from('user_category_spend').upsert(
+    {
+      user_id: user.id,
+      category_id: category.category_id,
+      monthly_amount: monthlyAmount,
+    },
+    { onConflict: 'user_id,category_id' },
+  );
+  if (error) throw new Error('Unable to save your spending amount.');
+
+  revalidatePath('/account/dashboard');
   revalidatePath('/account');
 }
 
