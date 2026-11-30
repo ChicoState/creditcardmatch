@@ -28,22 +28,21 @@ interface ResultsPageProps {
 export const dynamic = 'force-dynamic';
 
 export default async function ResultsPage({ searchParams }: ResultsPageProps) {
-  const { filters: filterQuery, mode: modeQuery, saved: savedQuery } =
-    await searchParams;
+  const {
+    filters: filterQuery,
+    mode: modeQuery,
+    saved: savedQuery,
+  } = await searchParams;
   const mode = parseResultsMode(modeQuery);
-  const [
-    catalog,
-    bookmarkedCardIds,
-    account,
-    currentCardIds,
-  ] = await Promise.all([
-    getCatalogData(),
-    getBookmarkedCardIds(),
-    getCurrentHeaderAccount(),
-    mode === 'survey' || mode === 'saved'
-      ? getCurrentCardIds()
-      : Promise.resolve([]),
-  ]);
+  const [catalog, bookmarkedCardIds, account, currentCardIds] =
+    await Promise.all([
+      getCatalogData(),
+      getBookmarkedCardIds(),
+      getCurrentHeaderAccount(),
+      mode === 'survey' || mode === 'saved'
+        ? getCurrentCardIds()
+        : Promise.resolve([]),
+    ]);
   const activeFilters = parseFilterSlugs(filterQuery);
   const savedSurvey = mode === 'saved' ? await getSavedSurveyAnswers() : null;
   if (mode === 'saved' && !savedSurvey) redirect('/account');
