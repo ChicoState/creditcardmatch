@@ -74,9 +74,13 @@ describe('AccountDashboard', () => {
 
     expect(screen.getByText('Groceries')).toBeVisible();
     expect(screen.getByText('Dining')).toBeVisible();
+    const editCategoriesButton = screen.getByRole('button', {
+      name: 'Edit categories',
+    });
+    expect(editCategoriesButton).toHaveTextContent('Edit categories');
     expect(
-      screen.getByRole('button', { name: 'Edit categories' }),
-    ).toBeVisible();
+      editCategoriesButton.querySelector('.visually-hidden'),
+    ).not.toBeInTheDocument();
     expect(screen.queryAllByRole('button', { name: 'Edit' })).toHaveLength(0);
     expect(screen.getByText('3% cashback')).toBeVisible();
   });
@@ -146,6 +150,46 @@ describe('AccountDashboard', () => {
     expect(
       screen.getByRole('button', { name: 'Edit categories' }),
     ).toBeVisible();
+  });
+
+  it('links optional roster recommendations to their catalog card details', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup();
+    const candidate = {
+      ...dashboardCard(),
+      cardId: 2,
+      slug: 'travel-card',
+      cardName: 'Travel Card',
+      rewardCategories: [
+        {
+          categorySlug: 'groceries',
+          categoryLabel: 'Groceries',
+          rewardRate: 5,
+          spendCap: null,
+          capPeriod: null,
+          rateAfterCap: null,
+        },
+      ],
+    };
+
+    render(
+      <AccountDashboard
+        availableCards={[dashboardCard(), candidate]}
+        initialRoster={[dashboardCard()]}
+        initialSpend={[
+          {
+            categorySlug: 'groceries',
+            categoryName: 'Groceries',
+            monthlyAmount: 400,
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Recommend cards' }));
+
+    expect(
+      screen.getByRole('link', { name: 'View Travel Card details' }),
+    ).toHaveAttribute('href', '/results#card-travel-card');
   });
 
   it('restores deselected categories after the dashboard remounts', async () => {

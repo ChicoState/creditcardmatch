@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { saveCategorySpendAction } from '../lib/account/actions';
@@ -246,17 +247,15 @@ export function AccountDashboard({
           </div>
           <div className="dashboard-panel__actions">
             <button
-              aria-label="Edit categories"
-              className="dashboard-icon-button"
+              className="secondary-action dashboard-edit-button"
               onClick={beginEdit}
-              title="Edit categories"
               type="button"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="m4 16.5-.8 3.8 3.8-.8L18.5 8a2.1 2.1 0 0 0-3-3L4 16.5Z" />
                 <path d="m13.5 6.5 4 4" />
               </svg>
-              <span className="visually-hidden">Edit categories</span>
+              Edit categories
             </button>
             <label className="dashboard-toggle">
               <input
@@ -468,6 +467,13 @@ export function AccountDashboard({
                     <span>
                       {card.issuer} · {rewardLabel(card)}
                     </span>
+                    <Link
+                      aria-label={`View ${card.cardName} details`}
+                      className="text-link"
+                      href={`/results#card-${card.slug}`}
+                    >
+                      View card details
+                    </Link>
                   </div>
                   <strong>
                     {currency(cardRewards.netAnnualRewards)} net annual rewards
