@@ -43,9 +43,15 @@ function Select({
   required?: boolean;
 }) {
   return (
-    <label>
-      {label}
-      <select name={name} required={required} defaultValue="">
+    <label htmlFor={name}>
+      <span id={`${name}-label`}>{label}</span>
+      <select
+        id={name}
+        aria-labelledby={`${name}-label`}
+        name={name}
+        required={required}
+        defaultValue=""
+      >
         <option value="">Select…</option>
         {options.map((value) => (
           <option key={value} value={value}>

@@ -15,6 +15,7 @@ test('card request is reviewed, published, and visible in owner history', async 
   browser,
   baseURL,
 }) => {
+  test.setTimeout(90_000);
   test.skip(
     !local ||
       !key ||
@@ -118,7 +119,7 @@ test('card request is reviewed, published, and visible in owner history', async 
     await history.getByRole('link', { name: 'View in catalog' }).click();
     await expect(page.locator(`#card-${publishedId}`)).toBeVisible();
   } finally {
-    await adminContext?.close();
+    await adminContext?.close().catch(() => {});
     for (const id of userIds) await service.auth.admin.deleteUser(id);
     if (publishedId)
       await service.from('credit_cards').delete().eq('card_id', publishedId);

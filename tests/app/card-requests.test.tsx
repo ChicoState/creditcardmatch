@@ -166,6 +166,12 @@ describe('card request pages', () => {
     );
     await user.click(screen.getByRole('button', { name: /Requested Card/ }));
     expect(screen.getByText('Original submission · pending')).toBeVisible();
+    expect(
+      screen.getByLabelText('Credit requirement', { exact: true }),
+    ).toBeRequired();
+    expect(
+      screen.getByLabelText('Reward type', { exact: true }),
+    ).toBeRequired();
     await user.selectOptions(screen.getByLabelText('Decision'), 'reject');
     await user.type(
       screen.getByLabelText('Decision note (required)'),
