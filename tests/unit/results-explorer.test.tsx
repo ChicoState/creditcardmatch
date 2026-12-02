@@ -195,6 +195,7 @@ describe('ResultsExplorer card details', () => {
       .getByRole('heading', { name: 'Harbor Starter Card' })
       .closest('article');
     expect(card).not.toBeNull();
+    expect(card).toHaveAttribute('id', 'card-harbor-starter-card');
     const details = within(card as HTMLElement);
 
     expect(details.getByText('$0 first year')).toBeVisible();

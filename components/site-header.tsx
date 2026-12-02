@@ -97,6 +97,14 @@ export function SiteHeader({ username, avatarUrl }: SiteHeaderProps) {
                   Account details
                 </Link>
                 <Link
+                  href="/account/dashboard"
+                  aria-current={
+                    pathname === '/account/dashboard' ? 'page' : undefined
+                  }
+                >
+                  Rewards dashboard
+                </Link>
+                <Link
                   href="/account/current-cards"
                   aria-current={
                     pathname === '/account/current-cards' ? 'page' : undefined
