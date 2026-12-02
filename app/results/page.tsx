@@ -45,12 +45,14 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
     ]);
   const activeFilters = parseFilterSlugs(filterQuery);
   const savedSurvey = mode === 'saved' ? await getSavedSurveyAnswers() : null;
-  if (mode === 'saved' && !savedSurvey) redirect('/account');
-  const savedFilters = savedSurvey
-    ? savedSurvey.answers.card_filter_preferences.map(
-        ({ filter_slug }) => filter_slug,
-      )
-    : activeFilters;
+  if (mode === 'saved' && (!savedSurvey || !('answers' in savedSurvey)))
+    redirect('/account');
+  const savedFilters =
+    savedSurvey && 'answers' in savedSurvey
+      ? savedSurvey.answers.card_filter_preferences.map(
+          ({ filter_slug }) => filter_slug,
+        )
+      : activeFilters;
   const cards = selectVisibleCatalogCards(catalog);
   const missingFilterSlugs =
     process.env.NODE_ENV === 'production'
@@ -87,7 +89,9 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
         bookmarkedCardIds={bookmarkedCardIds}
         currentCardIds={currentCardIds}
         isAuthenticated={Boolean(account)}
-        savedSurveyAnswers={savedSurvey?.answers}
+        savedSurveyAnswers={
+          savedSurvey && 'answers' in savedSurvey ? savedSurvey.answers : null
+        }
         savedNotice={savedQuery === '1'}
       />
     </main>

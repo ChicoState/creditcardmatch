@@ -33,7 +33,7 @@ All user references use the UUID from `auth.users` through `profiles.id`. Email 
 
 `credit_cards` stores stable slugs, network and eligibility vocabulary, point value when known, confirmed recurring and one-time fees, secured-card details, and created/updated timestamps. `point_value_cents = NULL` means the value is unknown; future reward-based ranking must exclude that card from reward calculations. The current alphabetical ranking is unchanged.
 
-`card_rewards.reward_rate` is a percentage for cashback (`3` means 3%) and units per dollar for points or miles (`3` means 3x). Reward value per dollar in cents is `reward_rate * point_value_cents`. Reward caps require both `spend_cap` and `cap_period`, or neither. The seeded reward-category vocabulary is `groceries`, `dining`, `gas`, `travel`, `streaming`, `online_shopping`, and `other`.
+`card_rewards.reward_rate` is a percentage for cashback (`3` means 3%) and units per dollar for points or miles (`3` means 3x). Reward value per dollar in cents is `reward_rate * point_value_cents`. Reward caps require both `spend_cap` and `cap_period`, or neither. The seeded reward-category vocabulary includes `groceries`, `dining`, `gas`, `travel`, `streaming`, `online_shopping`, `flights`, `hotels`, `rental-cars`, `transit-rideshare`, and `other`. The specific travel categories are available for explicit catalog evidence; broad `travel` remains a low-confidence fallback when issuer language does not identify a travel type.
 
 ## Initial filter vocabulary
 

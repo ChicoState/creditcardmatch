@@ -1,5 +1,10 @@
 # Spec: Production Survey Question Reconciliation
 
+> Historical implementation specification. The approved 2026-12-02 survey
+> revision is documented in [`survey-revision-spec.md`](./survey-revision-spec.md)
+> and [`ADR-003`](./decisions/003-survey-revision.md). When this document
+> conflicts with those documents, the revision specification is authoritative.
+
 ## Objective
 
 Replace the placeholder Phase 2a survey questions with a focused, one-question-

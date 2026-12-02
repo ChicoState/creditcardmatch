@@ -5,8 +5,20 @@ import { createAuthServerClient } from '../auth/server';
 import { selectVisibleCatalogCards } from '../catalog/visibility';
 import type { CatalogCard, RewardCategoryRow } from '../catalog/types';
 import type { AccountDashboardData } from './types';
-import { isSurveySubmission } from '../config/survey';
-import type { SavedSurveyData } from './types';
+import { isLegacySurveySubmission, isSurveySubmission } from '../config/survey';
+import type { SavedSurveyState } from './types';
+
+function savedSurveyState(
+  data: { survey_answers: unknown; survey_saved_at: string | null } | null,
+): SavedSurveyState | null {
+  if (!data) return null;
+  if (isSurveySubmission(data.survey_answers)) {
+    return { answers: data.survey_answers, savedAt: data.survey_saved_at };
+  }
+  return isLegacySurveySubmission(data.survey_answers)
+    ? { outdated: true, savedAt: data.survey_saved_at }
+    : null;
+}
 
 interface SavedSpendRow {
   category_id: number | string;
@@ -77,7 +89,7 @@ export function mergeAccountSpend(
     }));
 }
 
-export async function getSavedSurveyAnswers(): Promise<SavedSurveyData | null> {
+export async function getSavedSurveyAnswers(): Promise<SavedSurveyState | null> {
   const user = await getAuthenticatedUser('/survey');
   const auth = await createAuthServerClient();
   const { data, error } = await auth
@@ -87,12 +99,10 @@ export async function getSavedSurveyAnswers(): Promise<SavedSurveyData | null> {
     .maybeSingle();
 
   if (error) throw new Error('Unable to load your saved survey answers.');
-  return data && isSurveySubmission(data.survey_answers)
-    ? { answers: data.survey_answers, savedAt: data.survey_saved_at }
-    : null;
+  return savedSurveyState(data);
 }
 
-export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyData | null> {
+export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyState | null> {
   const auth = await createAuthServerClient();
   const { data } = await auth.auth.getUser();
   if (!data.user) return null;
@@ -103,9 +113,7 @@ export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyData |
     .eq('user_id', data.user.id)
     .maybeSingle();
   if (error) throw new Error('Unable to load your saved survey answers.');
-  return saved && isSurveySubmission(saved.survey_answers)
-    ? { answers: saved.survey_answers, savedAt: saved.survey_saved_at }
-    : null;
+  return savedSurveyState(saved);
 }
 
 export async function getCurrentCardIds(): Promise<number[]> {

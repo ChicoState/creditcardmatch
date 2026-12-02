@@ -35,7 +35,7 @@ describe('ResultsExplorer card details', () => {
     accepts_annual_fee: false,
     card_filter_preferences: [],
     category_monthly_spend: [],
-    credit_score_band: 'none',
+    credit_score_band: 'no_history',
     extra_benefit_slugs: [],
     income_range: 'under_40000',
     primary_goal: 'building_credit',
@@ -236,7 +236,7 @@ describe('ResultsExplorer card details', () => {
       accepts_annual_fee: false,
       card_filter_preferences: [],
       category_monthly_spend: [],
-      credit_score_band: 'none',
+      credit_score_band: 'no_history',
       extra_benefit_slugs: [],
       income_range: 'under_40000',
       primary_goal: 'building_credit',
@@ -355,7 +355,7 @@ describe('ResultsExplorer card details', () => {
     fireEvent.click(screen.getByText('Your answers'));
     expect(
       within(answersGuide as HTMLElement).getByText(
-        'Dining & food delivery · $400/month',
+        'Restaurants, takeout, and delivery · $400/month',
       ),
     ).toBeVisible();
     expect(

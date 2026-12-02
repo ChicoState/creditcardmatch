@@ -12,10 +12,13 @@ export const INCOME_RANGE_VALUES = [
 ] as const;
 
 export const CREDIT_SCORE_RANGE_VALUES = [
-  'none',
+  'no_history',
+  'new_to_credit',
+  'poor',
   'fair',
   'good',
-  'excellent',
+  'very_good',
+  'exceptional',
   'unsure',
 ] as const;
 
@@ -42,11 +45,20 @@ export const INCOME_RANGE_OPTIONS = [
 ] as const satisfies readonly EnumeratedOption[];
 
 export const CREDIT_SCORE_OPTIONS = [
-  { label: 'Excellent (740+)', value: CREDIT_SCORE_RANGE_VALUES[3] },
-  { label: 'Good (670–739)', value: CREDIT_SCORE_RANGE_VALUES[2] },
-  { label: 'Fair (580–669)', value: CREDIT_SCORE_RANGE_VALUES[1] },
-  { label: 'Building/no score yet', value: CREDIT_SCORE_RANGE_VALUES[0] },
-  { label: 'I’m not sure', value: CREDIT_SCORE_RANGE_VALUES[4] },
+  {
+    label: 'No credit history / no score',
+    value: CREDIT_SCORE_RANGE_VALUES[0],
+  },
+  {
+    label: 'First-time or new-to-credit user',
+    value: CREDIT_SCORE_RANGE_VALUES[1],
+  },
+  { label: 'Poor (300–579)', value: CREDIT_SCORE_RANGE_VALUES[2] },
+  { label: 'Fair (580–669)', value: CREDIT_SCORE_RANGE_VALUES[3] },
+  { label: 'Good (670–739)', value: CREDIT_SCORE_RANGE_VALUES[4] },
+  { label: 'Very good (740–799)', value: CREDIT_SCORE_RANGE_VALUES[5] },
+  { label: 'Exceptional (800–850)', value: CREDIT_SCORE_RANGE_VALUES[6] },
+  { label: 'I’m not sure', value: CREDIT_SCORE_RANGE_VALUES[7] },
 ] as const satisfies readonly EnumeratedOption[];
 
 export const CREDIT_LEVEL_OPTIONS = [

@@ -67,7 +67,7 @@ const invalidPayloads: Array<[string, unknown]> = [
     'too many categories',
     {
       ...validSubmission(),
-      priority_category_slugs: ['groceries', 'dining', 'gas', 'travel'],
+      priority_category_slugs: ['groceries', 'dining', 'gas', 'flights'],
     },
   ],
   [
