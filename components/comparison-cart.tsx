@@ -6,6 +6,7 @@ import type { CatalogCard } from '../lib/catalog/types';
 import { COMPARISON_LIMIT } from '../lib/storage/comparison-storage';
 import { useComparison } from './comparison-provider';
 import styles from './comparison.module.css';
+import { CardArtwork } from './card-artwork';
 
 function CartIcon() {
   return (
@@ -74,7 +75,14 @@ export function ComparisonCart({ cards }: { cards: CatalogCard[] }) {
         <ul className={styles.selectedCards}>
           {selected.map((card) => (
             <li key={card.cardId}>
-              <span>{card.cardName}</span>
+              <div className="card-name-artwork">
+                <span>{card.cardName}</span>
+                <CardArtwork
+                  slug={card.slug}
+                  cardName={card.cardName}
+                  size="thumbnail"
+                />
+              </div>
               <button
                 aria-label={`Remove ${card.cardName} from comparison`}
                 onClick={() => toggle(card.cardId)}
