@@ -950,6 +950,24 @@ h1 {
   width: 100%;
 }
 
+.current-card-toggle {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  display: flex;
+  gap: 0.625rem;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+}
+
+.current-card-toggle input {
+  accent-color: var(--accent);
+  height: 1rem;
+  width: 1rem;
+}
+
 .result-count {
   color: var(--muted-ink);
   font-size: 0.875rem;

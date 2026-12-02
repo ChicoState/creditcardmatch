@@ -303,6 +303,16 @@ test('hides a recently added current card from survey recommendations', async ({
     page.getByRole('heading', { name: cardName ?? '' }),
   ).toBeVisible();
 
+  await page.goto('/results');
+  await expect(page.getByRole('heading', { name: cardName ?? '' })).toHaveCount(
+    0,
+  );
+  await page.getByRole('checkbox', { name: 'Include current cards' }).check();
+  await expect(page).toHaveURL(/\/results\?include-current-cards=1$/);
+  await expect(
+    page.getByRole('heading', { name: cardName ?? '' }),
+  ).toBeVisible();
+
   await page.goto('/results?mode=survey&filters=cashback');
   await expect(page.getByRole('heading', { name: cardName ?? '' })).toHaveCount(
     0,

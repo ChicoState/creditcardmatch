@@ -5,15 +5,21 @@ import type { FilterRow } from '../lib/catalog/types';
 interface ResultsFilterControlsProps {
   activeFilters: string[];
   filters: FilterRow[];
+  includeCurrentCards?: boolean;
+  isAuthenticated?: boolean;
   onAddFilter: (filterSlug: string) => void;
   onRemoveFilter: (filterSlug: string) => void;
+  onToggleCurrentCards?: (include: boolean) => void;
 }
 
 export function ResultsFilterControls({
   activeFilters,
   filters,
+  includeCurrentCards = false,
+  isAuthenticated = false,
   onAddFilter,
   onRemoveFilter,
+  onToggleCurrentCards,
 }: ResultsFilterControlsProps) {
   const filterBySlug = new Map(filters.map((filter) => [filter.slug, filter]));
 
@@ -64,6 +70,16 @@ export function ResultsFilterControls({
           ))}
         </select>
       </label>
+      {isAuthenticated && onToggleCurrentCards ? (
+        <label className="current-card-toggle">
+          <input
+            checked={includeCurrentCards}
+            onChange={(event) => onToggleCurrentCards(event.target.checked)}
+            type="checkbox"
+          />
+          <span>Include current cards</span>
+        </label>
+      ) : null}
     </>
   );
 }

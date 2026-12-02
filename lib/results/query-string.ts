@@ -25,17 +25,29 @@ export function parseResultsMode(
   return value === 'survey' || value === 'saved' ? value : 'browse';
 }
 
+export function parseIncludeCurrentCards(
+  value: string | null | undefined,
+): boolean {
+  return value === '1';
+}
+
 export function buildResultsHref(
   filterSlugs: string[],
   mode: ResultsMode = 'browse',
+  includeCurrentCards = false,
 ): string {
   const normalizedSlugs = uniqueValidSlugs(filterSlugs);
-  const modeQuery = mode === 'browse' ? '' : `mode=${mode}`;
-  if (normalizedSlugs.length === 0) {
-    return modeQuery ? `/results?${modeQuery}` : '/results';
-  }
+  const queryParts = [
+    mode === 'browse' ? '' : `mode=${mode}`,
+    includeCurrentCards ? 'include-current-cards=1' : '',
+    normalizedSlugs.length > 0
+      ? `filters=${normalizedSlugs.map(encodeURIComponent).join(',')}`
+      : '',
+  ].filter(Boolean);
 
-  return `/results?${modeQuery ? `${modeQuery}&` : ''}filters=${normalizedSlugs.map(encodeURIComponent).join(',')}`;
+  return queryParts.length > 0
+    ? `/results?${queryParts.join('&')}`
+    : '/results';
 }
 
 export function addFilterSlug(
