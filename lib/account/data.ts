@@ -3,10 +3,15 @@ import { redirect } from 'next/navigation';
 import { getCatalogData } from '../data/catalog';
 import { createAuthServerClient } from '../auth/server';
 import { selectVisibleCatalogCards } from '../catalog/visibility';
-import type { CatalogCard } from '../catalog/types';
+import type { CatalogCard, RewardCategoryRow } from '../catalog/types';
 import type { AccountDashboardData } from './types';
 import { isSurveySubmission } from '../config/survey';
 import type { SavedSurveyData } from './types';
+
+interface SavedSpendRow {
+  category_id: number | string;
+  monthly_amount: number | string;
+}
 
 export async function getAuthenticatedUser(nextPath = '/account') {
   const { data, error } = await (await createAuthServerClient()).auth.getUser();
@@ -38,29 +43,12 @@ export async function getAccountDashboardData(): Promise<AccountDashboardData> {
   if (savedSurveyResult.error)
     throw new Error('Unable to load your saved survey answers.');
 
-  const categoryById = new Map(
-    catalog.rewardCategories.map((category) => [
-      category.category_id,
-      category.category_name,
-    ]),
-  );
-  const spend = (spendResult.data ?? [])
-    .flatMap((row) => {
-      const categoryName = categoryById.get(Number(row.category_id));
-      return categoryName
-        ? [
-            {
-              categoryName,
-              monthlyAmount: Number(row.monthly_amount),
-            },
-          ]
-        : [];
-    })
-    .sort((left, right) => right.monthlyAmount - left.monthlyAmount);
-
   return {
     ...currentCards,
-    spend,
+    spend: mergeAccountSpend(
+      (spendResult.data ?? []) as SavedSpendRow[],
+      catalog.rewardCategories,
+    ),
     savedSurvey:
       savedSurveyResult.data &&
       isSurveySubmission(savedSurveyResult.data.survey_answers)
@@ -70,6 +58,23 @@ export async function getAccountDashboardData(): Promise<AccountDashboardData> {
           }
         : null,
   };
+}
+
+export function mergeAccountSpend(
+  rows: SavedSpendRow[],
+  categories: RewardCategoryRow[],
+) {
+  const savedByCategory = new Map(
+    rows.map((row) => [Number(row.category_id), Number(row.monthly_amount)]),
+  );
+
+  return [...categories]
+    .sort((left, right) => left.display_order - right.display_order)
+    .map((category) => ({
+      categorySlug: category.slug,
+      categoryName: category.category_name,
+      monthlyAmount: savedByCategory.get(category.category_id) ?? 0,
+    }));
 }
 
 export async function getSavedSurveyAnswers(): Promise<SavedSurveyData | null> {
@@ -103,6 +108,31 @@ export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyData |
     : null;
 }
 
+export async function getCurrentCardIds(): Promise<number[]> {
+  let auth: Awaited<ReturnType<typeof createAuthServerClient>>;
+  try {
+    auth = await createAuthServerClient();
+  } catch {
+    // Public results can render when no request-scoped auth context exists.
+    return [];
+  }
+  const {
+    data: { user },
+    error: userError,
+  } = await auth.auth.getUser();
+
+  if (userError) return [];
+  if (!user) return [];
+
+  const { data, error } = await auth
+    .from('user_card_roster')
+    .select('card_id')
+    .eq('user_id', user.id);
+
+  if (error) throw new Error('Unable to load your current cards.');
+  return (data ?? []).map((row) => Number(row.card_id));
+}
+
 export async function getCurrentCardsPageData(
   user?: Awaited<ReturnType<typeof getAuthenticatedUser>>,
   auth?: Awaited<ReturnType<typeof createAuthServerClient>>,
@@ -126,6 +156,7 @@ export async function getCurrentCardsPageData(
   );
 
   return {
+    userId: authenticatedUser.id,
     username:
       typeof authenticatedUser.user_metadata?.username === 'string'
         ? authenticatedUser.user_metadata.username

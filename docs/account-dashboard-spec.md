@@ -2,9 +2,10 @@
 
 ## Objective
 
-Give signed-in users a private account dashboard where they can view their
-email, review saved survey spending answers, and maintain a catalog-backed list
-of cards they currently own.
+Give signed-in users a private account dashboard where they can see which
+current card to use for each spending category, edit the monthly spending
+amounts collected by the survey, and understand their estimated annual
+rewards.
 
 ## Scope
 
@@ -16,6 +17,19 @@ of cards they currently own.
 - Manage a unique per-user “My Current Card Roster” using active catalog cards.
 - Add cards through a searchable picker and remove cards with immediate removal
   plus an undo action.
+- Show the best current card for each saved spending category, based on the
+  estimated dollar value of its rewards.
+- Let users edit saved monthly category amounts from the dashboard.
+- Let users use one category editor to select which categories appear and
+  contribute to the dashboard calculation.
+- Preserve category visibility settings when the user leaves and returns to
+  the dashboard in the same browser.
+- Let users toggle the reward-rate detail shown below each recommended card.
+- Show cashback, travel points, point-to-dollar value, and net annual rewards
+  after annual fees.
+- Offer an optional card recommendation action for cards outside the roster,
+  ranked by additional rewards above the current roster's best card per
+  category, after the candidate card's annual fee.
 - Keep the roster independent from matchmaking.
 
 Manual card entry, email changes, password settings, direct editing of survey
@@ -33,7 +47,22 @@ answers, and matchmaking changes are out of scope.
 
 ## Success criteria
 
-- An authenticated user sees their email, spending summary, and current roster.
+- An authenticated user sees a category recommendation table and annual
+  rewards summary when they have saved spending and roster data.
+- The rewards dashboard is available from the signed-in account dropdown,
+  while the primary navbar remains focused on public discovery pages.
+- A user can edit a monthly category amount and see the dashboard calculation
+  update after saving.
+- A user can select or deselect categories from one edit control without
+  separate per-row edit buttons.
+- The category recommendation can show earning details such as “3% cashback”
+  and hide them with a toggle.
+- Rewards are calculated using catalog rates, caps, point values, and annual
+  fees; cashback and travel rewards remain separately visible.
+- A user can request optional recommendations for cards outside their roster;
+  each recommendation counts only positive incremental value over the best
+  current-roster card in each category, then subtracts that candidate's
+  annual fee.
 - A user can search active catalog cards, add each card at most once, and see
   its name, issuer, and rewards type.
 - A user can remove a card immediately and undo that removal.

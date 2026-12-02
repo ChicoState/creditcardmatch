@@ -203,6 +203,7 @@ export async function addCardAction(formData: FormData): Promise<void> {
   if (error) throw new Error('Unable to add that card to your roster.');
 
   revalidatePath('/account/current-cards');
+  revalidatePath('/account/dashboard');
 }
 
 export async function removeCardAction(formData: FormData): Promise<void> {
@@ -220,6 +221,7 @@ export async function removeCardAction(formData: FormData): Promise<void> {
   if (error) throw new Error('Unable to remove that card from your roster.');
 
   revalidatePath('/account/current-cards');
+  revalidatePath('/account/dashboard');
 }
 
 export async function saveCardRosterAction(formData: FormData): Promise<void> {
@@ -258,6 +260,7 @@ export async function saveCardRosterAction(formData: FormData): Promise<void> {
   }
 
   revalidatePath('/account/current-cards');
+  revalidatePath('/account/dashboard');
 }
 
 export interface SurveySaveResult {
@@ -291,6 +294,7 @@ export async function saveSurveyAnswersAction(
   }
 
   revalidatePath('/account');
+  revalidatePath('/account/dashboard');
   revalidatePath('/survey');
   return { ok: true };
 }
@@ -314,4 +318,108 @@ export async function clearSurveyAnswersAction(): Promise<SurveySaveResult> {
   revalidatePath('/account');
   revalidatePath('/survey');
   return { ok: true };
+}
+
+export async function saveCategorySpendAction(
+  formData: FormData,
+): Promise<void> {
+  const user = await currentUser();
+  if (!user) return;
+
+  const categorySlug = formData.get('category_slug');
+  const monthlyAmount = Number(formData.get('monthly_amount'));
+  if (
+    typeof categorySlug !== 'string' ||
+    !categorySlug ||
+    !Number.isFinite(monthlyAmount) ||
+    monthlyAmount < 0 ||
+    monthlyAmount > 1_000_000
+  ) {
+    throw new Error('Enter a valid monthly spending amount.');
+  }
+
+  const auth = await createAuthServerClient();
+  const { error: profileError } = await auth
+    .from('profiles')
+    .upsert({ id: user.id }, { onConflict: 'id' });
+  if (profileError) throw new Error('Unable to save your account profile.');
+
+  const { data: category, error: categoryError } = await auth
+    .from('reward_categories')
+    .select('category_id')
+    .eq('slug', categorySlug)
+    .maybeSingle();
+  if (categoryError || !category) {
+    throw new Error('That spending category is not available.');
+  }
+
+  const { error } = await auth.from('user_category_spend').upsert(
+    {
+      user_id: user.id,
+      category_id: category.category_id,
+      monthly_amount: monthlyAmount,
+    },
+    { onConflict: 'user_id,category_id' },
+  );
+  if (error) throw new Error('Unable to save your spending amount.');
+
+  revalidatePath('/account/dashboard');
+  revalidatePath('/account');
+}
+
+export async function submitCardRequestAction(
+  formData: FormData,
+): Promise<void> {
+  const user = await currentUser();
+  if (!user) throw new Error('You must be signed in to request a card.');
+
+  const catalog = await getCatalogData();
+  const request = parseCardRequest(
+    formData,
+    new Set(catalog.rewardCategories.map((category) => category.slug)),
+  );
+  const auth = await createAuthServerClient();
+  const { error } = await auth.from('card_requests').insert({
+    user_id: user.id,
+    card_name: request.cardName,
+    issuer: request.issuer,
+    reward_types: request.rewardTypes,
+    notification_email: request.notificationEmail,
+    comments: request.comments,
+  });
+  if (error) throw new Error('Unable to submit your card request.');
+
+  revalidatePath('/account/current-cards');
+}
+
+export async function reviewCardRequestAction(
+  formData: FormData,
+): Promise<void> {
+  const requestId = Number(formData.get('request_id'));
+  const status = formData.get('status');
+  if (!Number.isSafeInteger(requestId) || requestId <= 0) {
+    throw new Error('Invalid card request.');
+  }
+  if (status !== 'approved' && status !== 'rejected') {
+    throw new Error('Invalid card request decision.');
+  }
+
+  const user = await currentUser();
+  if (!user) throw new Error('You must be signed in to review requests.');
+  const auth = await createAuthServerClient();
+  if (!(await isAdmin(auth)))
+    throw new Error('You are not allowed to review requests.');
+
+  const { error } = await auth
+    .from('card_requests')
+    .update({
+      status,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: user.id,
+    })
+    .eq('request_id', requestId)
+    .eq('status', 'pending');
+  if (error) throw new Error('Unable to review the card request.');
+
+  revalidatePath('/admin/card-requests');
 }
