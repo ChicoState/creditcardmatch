@@ -45,7 +45,17 @@ export function CatalogCardView({
     : (cardMatch?.rating ?? 'Review fit');
 
   return (
-    <article className="result-card">
+    <article className="result-card" id={`card-${card.slug}`}>
+      <div
+        aria-label={`Illustration of ${card.cardName}`}
+        className="card-art"
+        role="img"
+      >
+        <span>{card.issuer}</span>
+        <strong>{card.cardName}</strong>
+        <small>{formatNetwork(card.network)}</small>
+      </div>
+
       <div className="card-heading">
         <div>
           <p className="card-issuer">{card.issuer}</p>

@@ -19,7 +19,7 @@ const config: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: '3mb' },
-    useTypeScriptCli: true,
+    useTypeScriptCli: false,
     agentUpgrade: 'security',
   },
 };

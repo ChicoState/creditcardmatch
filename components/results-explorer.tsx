@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 
@@ -34,6 +35,7 @@ interface ResultsExplorerProps {
   mode?: ResultsMode;
   missingFilterSlugs?: string[];
   bookmarkedCardIds?: number[];
+  currentCardIds?: number[];
   isAuthenticated?: boolean;
   savedSurveyAnswers?: SurveySubmission | null;
   savedNotice?: boolean;
@@ -62,6 +64,7 @@ export function ResultsExplorer({
   mode = 'browse',
   missingFilterSlugs = [],
   bookmarkedCardIds = [],
+  currentCardIds = [],
   isAuthenticated = false,
   savedSurveyAnswers = null,
   savedNotice = false,
@@ -135,7 +138,7 @@ export function ResultsExplorer({
         ? 'No matching category rewards were found.'
         : 'Selected spending categories influenced this ranking.'
     : null;
-  const displayedCards = useMemo(() => {
+  const rankedCards = useMemo(() => {
     const cardsToRank =
       categoryMatchedCards.length > 0 ? categoryMatchedCards : searchedCards;
     return rankCards(cardsToRank, {
@@ -143,6 +146,14 @@ export function ResultsExplorer({
       surveyAnswers,
     });
   }, [activeFilters, categoryMatchedCards, searchedCards, surveyAnswers]);
+  const displayedCards = useMemo(() => {
+    if (!surveyMode || currentCardIds.length === 0) return rankedCards;
+
+    const currentCardIdSet = new Set(currentCardIds);
+    return rankedCards.filter((card) => !currentCardIdSet.has(card.cardId));
+  }, [currentCardIds, rankedCards, surveyMode]);
+  const allRecommendationsAreCurrentCards =
+    surveyMode && rankedCards.length > 0 && displayedCards.length === 0;
 
   function navigateToFilters(nextFilters: string[]) {
     router.push(buildResultsHref(nextFilters, mode), { scroll: false });
@@ -284,17 +295,34 @@ export function ResultsExplorer({
 
       {displayedCards.length === 0 ? (
         <section className="empty-state" role="status">
-          <p className="eyebrow">No matches yet</p>
-          <h2>
-            {surveyMode
-              ? 'No cards match all of these choices yet'
-              : 'Try removing a filter or changing your search.'}
-          </h2>
-          <p>
-            {surveyMode
-              ? 'Try removing a filter or changing your search to see more cards.'
-              : 'The catalog has no active card matching every current choice.'}
+          <p className="eyebrow">
+            {allRecommendationsAreCurrentCards
+              ? 'No new recommendations'
+              : 'No matches yet'}
           </p>
+          <h2>
+            {allRecommendationsAreCurrentCards
+              ? 'No new cards to recommend yet'
+              : surveyMode
+                ? 'No cards match all of these choices yet'
+                : 'Try removing a filter or changing your search.'}
+          </h2>
+          {allRecommendationsAreCurrentCards ? (
+            <p>
+              All matching cards are already in your current cards. Manage your
+              current cards to update which recommendations appear.{' '}
+              <Link className="text-link" href="/account/current-cards">
+                Manage your current cards
+              </Link>
+              .
+            </p>
+          ) : (
+            <p>
+              {surveyMode
+                ? 'Try removing a filter or changing your search to see more cards.'
+                : 'The catalog has no active card matching every current choice.'}
+            </p>
+          )}
         </section>
       ) : (
         <div className="results-grid" id="cards">

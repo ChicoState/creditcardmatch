@@ -43,7 +43,7 @@ test('issue #2: a visitor can browse a non-empty active catalog', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'START FRESH' }).click();
+  await page.getByRole('link', { name: 'SEE CARD CATALOG' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Our Recommendations' }),
@@ -253,4 +253,42 @@ test('declining annual fees in the survey shows the No Annual Fee chip', async (
   await expect(
     page.getByLabel('Active filters').getByText('No Annual Fee'),
   ).toBeVisible();
+});
+
+test('hides a recently added current card from survey recommendations', async ({
+  page,
+}) => {
+  const username = `Roster_${Date.now().toString(36)}`;
+  await page.goto('/signup');
+  await page.getByLabel('Username', { exact: true }).fill(username);
+  await page.getByLabel('Password', { exact: true }).fill('roster-test1');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL('/');
+
+  await page.goto('/survey');
+  await completeSurvey(page);
+  await page.getByRole('button', { name: 'SEE MY MATCHES' }).click();
+  await expect(page.locator('article.result-card').first()).toBeVisible();
+  const cardName = await page
+    .locator('article.result-card h2')
+    .first()
+    .textContent();
+  expect(cardName).toBeTruthy();
+
+  await page.goto('/account/current-cards');
+  await page.getByRole('button', { name: 'Browse card catalog' }).click();
+  await page.getByPlaceholder('Search cards').fill(cardName ?? '');
+  await page
+    .getByRole('button', { name: new RegExp(`${cardName}, not selected`) })
+    .click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(
+    page.getByRole('heading', { name: cardName ?? '' }),
+  ).toBeVisible();
+
+  await page.goto('/results?mode=survey&filters=cashback');
+  await expect(page.getByRole('heading', { name: cardName ?? '' })).toHaveCount(
+    0,
+  );
+  await expect(page.locator('article.result-card').first()).toBeVisible();
 });

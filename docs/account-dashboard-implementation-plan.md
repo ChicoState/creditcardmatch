@@ -4,9 +4,10 @@
 
 1. Add the owner-scoped roster schema and server data contracts.
 2. Add authenticated survey persistence using the existing survey tables.
-3. Add the protected account page and roster mutations.
-4. Add the searchable roster UI, undo behavior, and navbar entry.
-5. Verify unit, component, migration, build, and browser behavior.
+3. Add tested reward calculations and authenticated spend editing.
+4. Add the protected dashboard page and category recommendation UI.
+5. Add the searchable roster UI, undo behavior, and navbar entry.
+6. Verify unit, component, migration, build, and browser behavior.
 
 ## Checkpoints
 
