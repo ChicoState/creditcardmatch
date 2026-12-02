@@ -962,6 +962,7 @@ h1 {
 }
 
 .result-card {
+  position: relative;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-medium);
@@ -970,6 +971,11 @@ h1 {
   flex-direction: column;
   overflow: hidden;
   padding: 1.25rem;
+}
+
+.catalog-card-anchor {
+  position: absolute;
+  top: 0;
 }
 
 .card-art {
