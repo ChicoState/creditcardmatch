@@ -18,7 +18,10 @@ vi.mock('../../lib/catalog/visibility', () => ({
   selectVisibleCatalogCards: vi.fn((catalog) => catalog.cards),
 }));
 
-import { getCurrentCardsPageData } from '../../lib/account/data';
+import {
+  getCurrentCardsPageData,
+  mergeAccountSpend,
+} from '../../lib/account/data';
 
 describe('getCurrentCardsPageData', () => {
   beforeEach(() => {
@@ -54,6 +57,7 @@ describe('getCurrentCardsPageData', () => {
 
   it('loads current cards without querying saved spending answers', async () => {
     await expect(getCurrentCardsPageData()).resolves.toMatchObject({
+      userId: 'user-1',
       roster: [{ cardId: 7 }],
       availableCards: [{ cardId: 7 }],
       rewardCategories: [],
@@ -61,5 +65,36 @@ describe('getCurrentCardsPageData', () => {
 
     expect(authClient.from).toHaveBeenCalledTimes(1);
     expect(authClient.from).toHaveBeenCalledWith('user_card_roster');
+  });
+});
+
+describe('mergeAccountSpend', () => {
+  it('keeps every catalog category and fills missing survey values with zero', () => {
+    expect(
+      mergeAccountSpend(
+        [{ category_id: 21, monthly_amount: 450 }],
+        [
+          {
+            category_id: 21,
+            category_name: 'Groceries',
+            slug: 'groceries',
+            display_order: 1,
+          },
+          {
+            category_id: 22,
+            category_name: 'Dining',
+            slug: 'dining',
+            display_order: 2,
+          },
+        ],
+      ),
+    ).toEqual([
+      {
+        categorySlug: 'groceries',
+        categoryName: 'Groceries',
+        monthlyAmount: 450,
+      },
+      { categorySlug: 'dining', categoryName: 'Dining', monthlyAmount: 0 },
+    ]);
   });
 });

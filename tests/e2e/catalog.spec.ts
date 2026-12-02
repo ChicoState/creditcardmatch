@@ -52,6 +52,23 @@ test('issue #2: a visitor can browse a non-empty active catalog', async ({
   await expect(page.getByText(/^[1-9]\d* matches?$/)).toBeVisible();
 });
 
+test('numeric and slug card links target the same catalog card', async ({
+  page,
+}) => {
+  await page.goto('/results');
+  const card = page.locator('article.result-card').last();
+  const numericId = await card.getAttribute('id');
+  const slugId = await card.locator('.catalog-card-anchor').getAttribute('id');
+  expect(numericId).toBeTruthy();
+  expect(slugId).toBeTruthy();
+
+  for (const id of [numericId, slugId]) {
+    await page.goto(`/results#${id}`);
+    await expect(page.locator(':target')).toHaveAttribute('id', id!);
+    await expect(card).toBeInViewport();
+  }
+});
+
 test('every visible Apply link uses a secure new-tab destination', async ({
   page,
 }) => {

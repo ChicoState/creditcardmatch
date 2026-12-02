@@ -8,7 +8,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'CreditCardMatch',
-  description: 'Find fictional card matches based on what matters to you.',
+  description: 'Find card matches based on what matters to you.',
 };
 
 export default async function RootLayout({
@@ -21,6 +21,7 @@ export default async function RootLayout({
       <body>
         <ComparisonProvider>
           <SiteHeader
+            isAdmin={account?.isAdmin}
             username={account?.username}
             avatarUrl={account?.avatarUrl}
           />

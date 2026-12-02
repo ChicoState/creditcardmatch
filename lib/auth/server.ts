@@ -57,6 +57,7 @@ export async function getCurrentHeaderAccount(): Promise<
   | {
       username: string;
       avatarUrl?: string;
+      isAdmin: boolean;
     }
   | undefined
 > {
@@ -64,7 +65,9 @@ export async function getCurrentHeaderAccount(): Promise<
     const auth = await createAuthServerClient();
     const { data } = await auth.auth.getUser();
     if (!data.user) return undefined;
+    const { data: admin, error: adminError } = await auth.rpc('is_admin');
     return {
+      isAdmin: !adminError && admin === true,
       username: accountName(data.user),
       avatarUrl: await accountAvatarUrl(data.user, auth),
     };

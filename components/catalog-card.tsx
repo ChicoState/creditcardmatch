@@ -45,7 +45,12 @@ export function CatalogCardView({
     : (cardMatch?.rating ?? 'Review fit');
 
   return (
-    <article className="result-card">
+    <article id={`card-${card.cardId}`} className="result-card">
+      <span
+        id={`card-${card.slug}`}
+        className="catalog-card-anchor"
+        aria-hidden="true"
+      />
       <div
         aria-label={`Illustration of ${card.cardName}`}
         className="card-art"

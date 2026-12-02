@@ -14,6 +14,7 @@ const navigationItems = [
 ] as const;
 
 interface SiteHeaderProps {
+  isAdmin?: boolean;
   username?: string;
   avatarUrl?: string;
 }
@@ -48,7 +49,11 @@ function AccountAvatar({
   );
 }
 
-export function SiteHeader({ username, avatarUrl }: SiteHeaderProps) {
+export function SiteHeader({
+  username,
+  avatarUrl,
+  isAdmin = false,
+}: SiteHeaderProps) {
   const pathname = usePathname();
 
   return (
@@ -97,6 +102,14 @@ export function SiteHeader({ username, avatarUrl }: SiteHeaderProps) {
                   Account details
                 </Link>
                 <Link
+                  href="/account/dashboard"
+                  aria-current={
+                    pathname === '/account/dashboard' ? 'page' : undefined
+                  }
+                >
+                  Rewards dashboard
+                </Link>
+                <Link
                   href="/account/current-cards"
                   aria-current={
                     pathname === '/account/current-cards' ? 'page' : undefined
@@ -110,6 +123,24 @@ export function SiteHeader({ username, avatarUrl }: SiteHeaderProps) {
                 >
                   Bookmarked cards
                 </Link>
+                <Link
+                  href="/account/card-requests"
+                  aria-current={
+                    pathname === '/account/card-requests' ? 'page' : undefined
+                  }
+                >
+                  Request a card
+                </Link>
+                {isAdmin ? (
+                  <Link
+                    href="/admin/card-requests"
+                    aria-current={
+                      pathname === '/admin/card-requests' ? 'page' : undefined
+                    }
+                  >
+                    Review card requests
+                  </Link>
+                ) : null}
                 <form action={logoutAction}>
                   <button className="header-link-button" type="submit">
                     Log out

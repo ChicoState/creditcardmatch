@@ -9,6 +9,7 @@ tsconfig.tsbuildinfo
 coverage/
 playwright-report/
 test-results/
+supabase/snippets/
 
 # Local configuration and secrets
 .env

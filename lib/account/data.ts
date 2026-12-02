@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getCatalogData } from '../data/catalog';
 import { createAuthServerClient } from '../auth/server';
 import { selectVisibleCatalogCards } from '../catalog/visibility';
-import type { CatalogCard } from '../catalog/types';
+import type { CatalogCard, RewardCategoryRow } from '../catalog/types';
 import type { AccountDashboardData } from './types';
 import { isLegacySurveySubmission, isSurveySubmission } from '../config/survey';
 import type { SavedSurveyState } from './types';
@@ -18,6 +18,11 @@ function savedSurveyState(
   return isLegacySurveySubmission(data.survey_answers)
     ? { outdated: true, savedAt: data.survey_saved_at }
     : null;
+}
+
+interface SavedSpendRow {
+  category_id: number | string;
+  monthly_amount: number | string;
 }
 
 export async function getAuthenticatedUser(nextPath = '/account') {
@@ -50,31 +55,38 @@ export async function getAccountDashboardData(): Promise<AccountDashboardData> {
   if (savedSurveyResult.error)
     throw new Error('Unable to load your saved survey answers.');
 
-  const categoryById = new Map(
-    catalog.rewardCategories.map((category) => [
-      category.category_id,
-      category.category_name,
-    ]),
-  );
-  const spend = (spendResult.data ?? [])
-    .flatMap((row) => {
-      const categoryName = categoryById.get(Number(row.category_id));
-      return categoryName
-        ? [
-            {
-              categoryName,
-              monthlyAmount: Number(row.monthly_amount),
-            },
-          ]
-        : [];
-    })
-    .sort((left, right) => right.monthlyAmount - left.monthlyAmount);
-
   return {
     ...currentCards,
-    spend,
-    savedSurvey: savedSurveyState(savedSurveyResult.data),
+    spend: mergeAccountSpend(
+      (spendResult.data ?? []) as SavedSpendRow[],
+      catalog.rewardCategories,
+    ),
+    savedSurvey:
+      savedSurveyResult.data &&
+      isSurveySubmission(savedSurveyResult.data.survey_answers)
+        ? {
+            answers: savedSurveyResult.data.survey_answers,
+            savedAt: savedSurveyResult.data.survey_saved_at,
+          }
+        : null,
   };
+}
+
+export function mergeAccountSpend(
+  rows: SavedSpendRow[],
+  categories: RewardCategoryRow[],
+) {
+  const savedByCategory = new Map(
+    rows.map((row) => [Number(row.category_id), Number(row.monthly_amount)]),
+  );
+
+  return [...categories]
+    .sort((left, right) => left.display_order - right.display_order)
+    .map((category) => ({
+      categorySlug: category.slug,
+      categoryName: category.category_name,
+      monthlyAmount: savedByCategory.get(category.category_id) ?? 0,
+    }));
 }
 
 export async function getSavedSurveyAnswers(): Promise<SavedSurveyState | null> {
@@ -152,6 +164,7 @@ export async function getCurrentCardsPageData(
   );
 
   return {
+    userId: authenticatedUser.id,
     username:
       typeof authenticatedUser.user_metadata?.username === 'string'
         ? authenticatedUser.user_metadata.username
