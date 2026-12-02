@@ -131,6 +131,9 @@ describe('ResultsExplorer card details', () => {
     expect(details.getByText('Secured · $49 minimum deposit')).toBeVisible();
     expect(details.getByText('No rewards')).toBeVisible();
     expect(details.getByText('Mastercard')).toBeVisible();
+    expect(
+      details.getByRole('img', { name: 'Harbor Starter Card card artwork' }),
+    ).toBeVisible();
   });
 
   it('hides zero and unconfirmed one-time or monthly fees', () => {
