@@ -129,3 +129,21 @@ describe('SiteHeader', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+it('shows card requests to signed-in users and review only to admins', () => {
+  const view = render(<SiteHeader username="alex" />);
+  expect(
+    screen.getByRole('link', { name: 'Request a card', hidden: true }),
+  ).toHaveAttribute('href', '/account/card-requests');
+  expect(
+    screen.queryByRole('link', { name: 'Review card requests', hidden: true }),
+  ).not.toBeInTheDocument();
+  view.rerender(<SiteHeader username="alex" isAdmin />);
+  expect(
+    screen.getByRole('link', { name: 'Review card requests', hidden: true }),
+  ).toHaveAttribute('href', '/admin/card-requests');
+  view.rerender(<SiteHeader isAdmin />);
+  expect(
+    screen.queryByRole('link', { name: 'Review card requests', hidden: true }),
+  ).not.toBeInTheDocument();
+});
