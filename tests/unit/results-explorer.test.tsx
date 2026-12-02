@@ -31,6 +31,22 @@ afterEach(() => {
 });
 
 describe('ResultsExplorer card details', () => {
+  const surveyAnswers: SurveySubmission = {
+    accepts_annual_fee: false,
+    card_filter_preferences: [],
+    category_monthly_spend: [],
+    credit_score_band: 'none',
+    extra_benefit_slugs: [],
+    income_range: 'under_40000',
+    primary_goal: 'building_credit',
+    priority_category_slugs: [],
+    user_filter_preferences: [],
+    user_preferences: {
+      accepts_annual_fee: false,
+      wants_travel_rewards: false,
+    },
+  };
+
   it('shows saved state for authenticated bookmarked cards', () => {
     render(
       <ResultsExplorer
@@ -48,6 +64,62 @@ describe('ResultsExplorer card details', () => {
         name: 'Remove Harbor Starter Card from bookmarks',
       }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('silently removes current cards while leaving other survey matches visible', async () => {
+    saveSurveyAnswers(surveyAnswers);
+
+    render(
+      <ResultsExplorer
+        activeFilters={[]}
+        cards={selectVisibleCatalogCards(catalogFixture)}
+        currentCardIds={[catalogFixture.creditCards[0].card_id]}
+        filters={catalogFixture.filters}
+        mode="survey"
+      />,
+      { wrapper: ComparisonProvider },
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Harbor Starter Card' }),
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Aurora Everyday Card' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/already in your current cards/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('explains when every survey recommendation is already a current card', async () => {
+    saveSurveyAnswers(surveyAnswers);
+
+    render(
+      <ResultsExplorer
+        activeFilters={[]}
+        cards={selectVisibleCatalogCards(catalogFixture)}
+        currentCardIds={catalogFixture.creditCards.map((card) => card.card_id)}
+        filters={catalogFixture.filters}
+        mode="survey"
+      />,
+      { wrapper: ComparisonProvider },
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', {
+          name: 'No new cards to recommend yet',
+        }),
+      ).toBeVisible();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'All matching cards are already in your current cards. Manage your current cards to update which recommendations appear.',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Manage your current cards' }),
+    ).toHaveAttribute('href', '/account/current-cards');
   });
 
   it('shows a secure issuer apply link with an accessible new-tab name', () => {

@@ -8,7 +8,10 @@ import { getCatalogData } from '../../lib/data/catalog';
 import { findMissingFilterSlugs } from '../../lib/results/missing-filters';
 import { getBookmarkedCardIds } from '../../lib/bookmarks/data';
 import { getCurrentHeaderAccount } from '../../lib/auth/server';
-import { getSavedSurveyAnswers } from '../../lib/account/data';
+import {
+  getCurrentCardIds,
+  getSavedSurveyAnswers,
+} from '../../lib/account/data';
 import {
   parseFilterSlugs,
   parseResultsMode,
@@ -25,19 +28,22 @@ interface ResultsPageProps {
 export const dynamic = 'force-dynamic';
 
 export default async function ResultsPage({ searchParams }: ResultsPageProps) {
-  const [
-    { filters: filterQuery, mode: modeQuery, saved: savedQuery },
-    catalog,
-    bookmarkedCardIds,
-    account,
-  ] = await Promise.all([
-    searchParams,
-    getCatalogData(),
-    getBookmarkedCardIds(),
-    getCurrentHeaderAccount(),
-  ]);
-  const activeFilters = parseFilterSlugs(filterQuery);
+  const {
+    filters: filterQuery,
+    mode: modeQuery,
+    saved: savedQuery,
+  } = await searchParams;
   const mode = parseResultsMode(modeQuery);
+  const [catalog, bookmarkedCardIds, account, currentCardIds] =
+    await Promise.all([
+      getCatalogData(),
+      getBookmarkedCardIds(),
+      getCurrentHeaderAccount(),
+      mode === 'survey' || mode === 'saved'
+        ? getCurrentCardIds()
+        : Promise.resolve([]),
+    ]);
+  const activeFilters = parseFilterSlugs(filterQuery);
   const savedSurvey = mode === 'saved' ? await getSavedSurveyAnswers() : null;
   if (mode === 'saved' && !savedSurvey) redirect('/account');
   const savedFilters = savedSurvey
@@ -79,6 +85,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
         mode={mode}
         missingFilterSlugs={missingFilterSlugs}
         bookmarkedCardIds={bookmarkedCardIds}
+        currentCardIds={currentCardIds}
         isAuthenticated={Boolean(account)}
         savedSurveyAnswers={savedSurvey?.answers}
         savedNotice={savedQuery === '1'}
