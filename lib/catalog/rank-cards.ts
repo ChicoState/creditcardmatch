@@ -4,8 +4,10 @@ import {
   type SurveySubmission,
 } from '../config/survey';
 import {
+  GENERAL_TRAVEL_CATEGORY_SLUG,
   getCatalogCategorySlugs,
   getConfirmedBenefitSlugs,
+  isTravelSurveyCategory,
 } from './filter-definitions';
 import type { CardRewardCategory, CatalogCard, CreditLevel } from './types';
 
@@ -26,11 +28,16 @@ export interface CardMatch {
   reasons: string[];
 }
 
-const CREDIT_LEVEL_SCORE: Record<CreditLevel, number> = {
+const CREDIT_LEVEL_SCORE: Record<string, number> = {
   none: 0,
+  no_history: 0,
+  new_to_credit: 0,
+  poor: 0,
   fair: 1,
   good: 2,
   excellent: 3,
+  very_good: 3,
+  exceptional: 3,
 };
 
 const BEST_MATCH_THRESHOLD = 75;
@@ -87,6 +94,7 @@ function categoryCriteria(
 ): {
   criteria: Criterion[];
   hasCategoryOverlap: boolean;
+  hasLowConfidenceCategoryMatch: boolean;
   mode: CardMatchMode;
 } {
   const spendingByCategory = new Map(
@@ -107,6 +115,7 @@ function categoryCriteria(
         },
       ],
       hasCategoryOverlap: true,
+      hasLowConfidenceCategoryMatch: false,
       mode: 'goal-based',
     };
   }
@@ -116,27 +125,56 @@ function categoryCriteria(
       total + (spendingByCategory.get(categorySlug) ?? 0),
     0,
   );
-  const matchedSurveyCategories = selectedCategories.filter((categorySlug) =>
+  const exactMatchedCategories = selectedCategories.filter((categorySlug) =>
     card.rewardCategories.some((reward) =>
       getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug),
     ),
   );
+  const generalTravelCategories = selectedCategories.filter(
+    (categorySlug) =>
+      isTravelSurveyCategory(categorySlug) &&
+      card.rewardCategories.some(
+        (reward) => reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG,
+      ),
+  );
+  const matchedSurveyCategories = [
+    ...new Set([...exactMatchedCategories, ...generalTravelCategories]),
+  ];
   const matchedRewards = card.rewardCategories.filter((reward) =>
-    selectedCategories.some((categorySlug) =>
-      getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug),
+    selectedCategories.some(
+      (categorySlug) =>
+        getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug) ||
+        (isTravelSurveyCategory(categorySlug) &&
+          reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG),
     ),
   );
   const matchedSpend = matchedRewards.reduce((total, reward) => {
-    const matchedCategory = selectedCategories.find((categorySlug) =>
-      getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug),
+    const matchingCategories = selectedCategories.filter(
+      (categorySlug) =>
+        getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug) ||
+        (isTravelSurveyCategory(categorySlug) &&
+          reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG),
     );
-    return total + (spendingByCategory.get(matchedCategory ?? '') ?? 0);
+    const highestSpend = Math.max(
+      0,
+      ...matchingCategories.map(
+        (categorySlug) => spendingByCategory.get(categorySlug) ?? 0,
+      ),
+    );
+    const confidence =
+      reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG ? 0.5 : 1;
+    return total + highestSpend * confidence;
   }, 0);
   const overlapRatio =
     totalSpend === 0
       ? matchedSurveyCategories.length / selectedCategories.length
       : matchedSpend / totalSpend;
   const matchedLabels = matchedSurveyCategories.map(
+    (categorySlug) =>
+      SURVEY_CATEGORIES.find((category) => category.slug === categorySlug)
+        ?.label ?? categorySlug,
+  );
+  const generalTravelLabels = generalTravelCategories.map(
     (categorySlug) =>
       SURVEY_CATEGORIES.find((category) => category.slug === categorySlug)
         ?.label ?? categorySlug,
@@ -161,30 +199,38 @@ function categoryCriteria(
         ? 'Monthly spending is not supported for some selected categories.'
         : 'Monthly spending: fits this card’s reward structure';
 
-  const rewardValue = matchedRewards.reduce(
-    (total, reward) =>
-      total +
-      cappedMonthlyValue(
-        card,
-        reward,
-        spendingByCategory.get(reward.categorySlug) ?? 0,
+  const rewardValue = matchedRewards.reduce((total, reward) => {
+    const matchingCategories = selectedCategories.filter(
+      (categorySlug) =>
+        getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug) ||
+        (isTravelSurveyCategory(categorySlug) &&
+          reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG),
+    );
+    const matchingSpend = Math.max(
+      0,
+      ...matchingCategories.map(
+        (categorySlug) => spendingByCategory.get(categorySlug) ?? 0,
       ),
-    0,
-  );
+    );
+    return total + cappedMonthlyValue(card, reward, matchingSpend);
+  }, 0);
   const rewardValueRate = totalSpend === 0 ? 0 : rewardValue / totalSpend;
   const spendingFit = overlapRatio * Math.min(rewardValueRate / 5, 1);
 
   return {
     hasCategoryOverlap: matchedRewards.length > 0,
+    hasLowConfidenceCategoryMatch: generalTravelCategories.length > 0,
     mode: 'category-focused',
     criteria: [
       {
         maximumScore: CATEGORY_WEIGHT,
         score: overlapRatio * CATEGORY_WEIGHT,
         reason:
-          matchedLabels.length > 0
-            ? `Category match: ${matchedLabels.join(', ')}.`
-            : 'No matching category rewards were found.',
+          generalTravelLabels.length > 0
+            ? `General travel coverage: ${generalTravelLabels.join(', ')}. Check the card’s terms before applying.`
+            : matchedLabels.length > 0
+              ? `Category match: ${matchedLabels.join(', ')}.`
+              : 'No matching category rewards were found.',
       },
       {
         maximumScore: SPENDING_WEIGHT,
@@ -212,7 +258,7 @@ function creditCriterion(
   }
 
   const requiredLevel = card.creditLevelRequired ?? 'none';
-  const userScore = CREDIT_LEVEL_SCORE[userLevel as CreditLevel];
+  const userScore = CREDIT_LEVEL_SCORE[userLevel];
   const requiredScore = CREDIT_LEVEL_SCORE[requiredLevel];
   const fits = userScore >= requiredScore;
 
@@ -316,6 +362,7 @@ export function getCardMatch(
   const percentage = maximumScore === 0 ? 0 : (score / maximumScore) * 100;
   const rating =
     categories.hasCategoryOverlap &&
+    !categories.hasLowConfidenceCategoryMatch &&
     credit.status === 'fit' &&
     percentage >= BEST_MATCH_THRESHOLD
       ? 'Best match'

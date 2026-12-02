@@ -186,6 +186,33 @@ export function isSurveySubmission(value: unknown): value is SurveySubmission {
   );
 }
 
+const LEGACY_CREDIT_SCORE_VALUES = new Set(['none', 'excellent']);
+const LEGACY_CATEGORY_SLUGS = new Set([
+  'travel',
+  'shopping',
+  'streaming-entertainment',
+  'everyday-purchases',
+]);
+
+export function isLegacySurveySubmission(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+
+  const candidate = value as {
+    credit_score_band?: unknown;
+    priority_category_slugs?: unknown;
+  };
+  const hasLegacyScore =
+    typeof candidate.credit_score_band === 'string' &&
+    LEGACY_CREDIT_SCORE_VALUES.has(candidate.credit_score_band);
+  const hasLegacyCategory =
+    Array.isArray(candidate.priority_category_slugs) &&
+    candidate.priority_category_slugs.some(
+      (slug) => typeof slug === 'string' && LEGACY_CATEGORY_SLUGS.has(slug),
+    );
+
+  return hasLegacyScore || hasLegacyCategory;
+}
+
 export function surveySubmissionToFormValues(
   submission: SurveySubmission,
 ): SurveyFormValues {
@@ -211,43 +238,48 @@ export function surveySubmissionToFormValues(
 
 export const SURVEY_CATEGORIES = [
   {
-    label: 'Groceries',
+    label: 'Groceries and supermarkets',
     slug: 'groceries',
     supportsSavedSpend: true,
   },
   {
-    label: 'Dining & food delivery',
+    label: 'Restaurants, takeout, and delivery',
     slug: 'dining',
     supportsSavedSpend: true,
   },
   {
-    label: 'Gas',
+    label: 'Gas stations and EV charging',
     slug: 'gas',
-    supportsSavedSpend: false,
-  },
-  {
-    label: 'Travel',
-    slug: 'travel',
     supportsSavedSpend: true,
   },
   {
-    label: 'Shopping',
-    slug: 'shopping',
+    label: 'Online shopping',
+    slug: 'online-shopping',
+    supportsSavedSpend: true,
+  },
+  {
+    label: 'Streaming subscriptions',
+    slug: 'streaming',
+    supportsSavedSpend: true,
+  },
+  {
+    label: 'Flights',
+    slug: 'flights',
     supportsSavedSpend: false,
   },
   {
-    label: 'Transit & rideshare',
+    label: 'Hotels',
+    slug: 'hotels',
+    supportsSavedSpend: false,
+  },
+  {
+    label: 'Rental cars',
+    slug: 'rental-cars',
+    supportsSavedSpend: false,
+  },
+  {
+    label: 'Transit and rideshare',
     slug: 'transit-rideshare',
-    supportsSavedSpend: false,
-  },
-  {
-    label: 'Streaming & entertainment',
-    slug: 'streaming-entertainment',
-    supportsSavedSpend: false,
-  },
-  {
-    label: 'Everyday purchases',
-    slug: 'everyday-purchases',
     supportsSavedSpend: false,
   },
 ] as const satisfies readonly SurveyCategory[];
@@ -255,14 +287,14 @@ export const SURVEY_CATEGORIES = [
 export const PRIMARY_GOAL_OPTIONS = [
   { label: 'Cash back', value: 'cash_back' },
   { label: 'Travel rewards', value: 'travel_rewards' },
-  { label: 'Building credit', value: 'building_credit' },
+  { label: 'Build or rebuild credit', value: 'building_credit' },
   { label: 'Low or no annual fee', value: 'low_or_no_annual_fee' },
   { label: 'Intro 0% APR', value: 'intro_0_apr' },
 ] as const satisfies readonly EnumeratedOption[];
 
 export const EXTRA_BENEFIT_OPTIONS = [
   { label: 'No foreign transaction fee', value: 'no-foreign-transaction-fee' },
-  { label: 'Airport or travel benefits', value: 'airport-travel-benefits' },
+  { label: 'Airport and travel benefits', value: 'airport-travel-benefits' },
   { label: 'Purchase protection', value: 'purchase-protection' },
   { label: 'Welcome bonus', value: 'welcome-bonus' },
   { label: 'Balance-transfer offer', value: 'balance-transfer-offer' },
@@ -276,7 +308,8 @@ export const SURVEY_CONFIG = {
       { label: 'Yes', value: true },
       { label: 'No', value: false },
     ],
-    prompt: 'Would you consider a card with an annual fee?',
+    prompt:
+      'Would you consider paying an annual fee if the card’s rewards and benefits justify the cost?',
   },
   categorySpend: {
     description:
@@ -285,12 +318,13 @@ export const SURVEY_CONFIG = {
   },
   creditScore: {
     description:
-      'Choose “Building/no score yet” if you have no credit history yet.',
+      'Choose the range that best describes your current FICO Score. Choose one of the first two options if you are new to credit or do not have a score yet.',
     options: CREDIT_SCORE_OPTIONS,
     prompt: 'What is your credit score range?',
   },
   extraBenefits: {
-    description: 'Optional. Choose any benefits that matter to you.',
+    description:
+      'Optional. No foreign transaction fee means avoiding an additional fee on eligible purchases outside the U.S. Airport and travel benefits can include lounge access, travel credits, or travel protections. Purchase protection may cover eligible purchases against damage or theft. A welcome bonus is an introductory reward after meeting spending requirements. A balance-transfer offer applies to transferring eligible balances. Unknown benefits are not guaranteed.',
     exclusiveOption: 'none',
     options: EXTRA_BENEFIT_OPTIONS,
     prompt: 'Which extra benefits interest you?',
@@ -302,15 +336,17 @@ export const SURVEY_CONFIG = {
     prompt: 'What is your annual income?',
   },
   primaryGoal: {
-    description: 'This is the main outcome you want from your next card.',
+    description:
+      'Choose one main outcome. Travel rewards means earning points or miles. Build or rebuild credit means establishing or improving credit history. Low or no annual fee means minimizing recurring fees. Introductory 0% APR means prioritizing a temporary no-interest period on eligible purchases or transfers.',
     options: PRIMARY_GOAL_OPTIONS,
     prompt: 'What do you want most from a card?',
   },
   priorityCategories: {
-    description: 'Choose up to three categories that matter most to you.',
+    description:
+      'Choose up to three specific purchase types that matter most to you. Groceries and supermarkets include eligible supermarkets and wholesale clubs. Restaurants, takeout, and delivery include restaurants, fast food, cafés, and eligible delivery services. Gas stations and EV charging include gasoline stations and electric-vehicle charging. Online shopping means purchases from online retailers. Streaming subscriptions means eligible recurring video, music, or entertainment services. Flights, hotels, rental cars, and transit and rideshare depend on issuer and merchant eligibility. Check each card’s terms because merchant categorization varies.',
     maxSelections: 3,
     options: SURVEY_CATEGORIES,
-    prompt: 'Where do you spend the most?',
+    prompt: 'Which specific purchases matter most to you?',
   },
 } as const;
 

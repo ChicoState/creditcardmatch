@@ -1,6 +1,9 @@
 export const SURVEY_FILTER_MAPPINGS = {
   annualFee: { false: 'no-annual-fee' },
-  creditScore: { none: 'no-credit-history' },
+  creditScore: {
+    no_history: 'no-credit-history',
+    new_to_credit: 'no-credit-history',
+  },
   primaryGoal: {
     building_credit: 'no-credit-history',
     cash_back: 'cashback',
@@ -13,12 +16,21 @@ const SURVEY_CATEGORY_CATALOG_SLUGS: Readonly<
   groceries: ['groceries'],
   dining: ['dining'],
   gas: ['gas'],
-  travel: ['travel'],
-  shopping: ['online_shopping'],
+  'online-shopping': ['online_shopping'],
+  streaming: ['streaming'],
+  flights: [],
+  hotels: [],
+  'rental-cars': [],
   'transit-rideshare': [],
-  'streaming-entertainment': ['streaming'],
-  'everyday-purchases': ['other'],
 };
+
+export const GENERAL_TRAVEL_CATEGORY_SLUG = 'travel';
+
+export function isTravelSurveyCategory(surveyCategorySlug: string): boolean {
+  return ['flights', 'hotels', 'rental-cars', 'transit-rideshare'].includes(
+    surveyCategorySlug,
+  );
+}
 
 const CONFIRMED_BENEFIT_EVIDENCE: Readonly<Record<string, readonly RegExp[]>> =
   {

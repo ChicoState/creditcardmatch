@@ -1,5 +1,9 @@
 # Implementation Plan: Production Survey Question Reconciliation
 
+> Historical implementation plan for the previous survey vocabulary. The
+> approved current revision is documented in
+> [`survey-revision-spec.md`](./survey-revision-spec.md) and ADR-003.
+
 ## Overview
 
 Implement the agreed seven-step survey without changing the Phase 2a Supabase

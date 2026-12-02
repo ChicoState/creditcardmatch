@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
 
 describe('catalog filter definitions', () => {
   it('maps survey categories to catalog category slugs', () => {
-    expect(getCatalogCategorySlugs('shopping')).toEqual(['online_shopping']);
-    expect(getCatalogCategorySlugs('streaming-entertainment')).toEqual([
-      'streaming',
+    expect(getCatalogCategorySlugs('online-shopping')).toEqual([
+      'online_shopping',
     ]);
+    expect(getCatalogCategorySlugs('streaming')).toEqual(['streaming']);
     expect(getCatalogCategorySlugs('transit-rideshare')).toEqual([]);
   });
 
@@ -20,7 +20,12 @@ describe('catalog filter definitions', () => {
 
   it('defines survey answer filter mappings outside the survey config', () => {
     expect(SURVEY_FILTER_MAPPINGS.annualFee.false).toBe('no-annual-fee');
-    expect(SURVEY_FILTER_MAPPINGS.creditScore.none).toBe('no-credit-history');
+    expect(SURVEY_FILTER_MAPPINGS.creditScore.no_history).toBe(
+      'no-credit-history',
+    );
+    expect(SURVEY_FILTER_MAPPINGS.creditScore.new_to_credit).toBe(
+      'no-credit-history',
+    );
     expect(SURVEY_FILTER_MAPPINGS.primaryGoal.cash_back).toBe('cashback');
   });
 

@@ -18,13 +18,13 @@ vi.mock('../../lib/account/actions', () => ({ saveSurveyAnswersAction }));
 async function completeRequiredSteps(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByLabelText('$40,001–$60,000'));
   await user.click(screen.getByRole('button', { name: 'Next question' }));
-  await user.click(screen.getByLabelText('Building/no score yet'));
+  await user.click(screen.getByLabelText('No credit history / no score'));
   await user.click(screen.getByRole('button', { name: 'Next question' }));
   await user.click(screen.getByLabelText('Cash back'));
   await user.click(screen.getByRole('button', { name: 'Next question' }));
-  await user.click(screen.getByLabelText('Groceries'));
+  await user.click(screen.getByLabelText('Groceries and supermarkets'));
   await user.click(screen.getByRole('button', { name: 'Next question' }));
-  await user.type(screen.getByLabelText('Groceries'), '250');
+  await user.type(screen.getByLabelText('Groceries and supermarkets'), '250');
   await user.click(screen.getByRole('button', { name: 'Next question' }));
   await user.click(screen.getByLabelText('No'));
   await user.click(screen.getByRole('button', { name: 'Next question' }));
@@ -100,23 +100,29 @@ describe('SurveyForm', () => {
     render(<SurveyForm />);
     await user.click(screen.getByLabelText('$40,001–$60,000'));
     await user.click(screen.getByRole('button', { name: 'Next question' }));
-    await user.click(screen.getByLabelText('Building/no score yet'));
+    await user.click(screen.getByLabelText('No credit history / no score'));
     await user.click(screen.getByRole('button', { name: 'Next question' }));
     await user.click(screen.getByLabelText('Cash back'));
     await user.click(screen.getByRole('button', { name: 'Next question' }));
-    await user.click(screen.getByLabelText('Groceries'));
-    await user.click(screen.getByLabelText('Gas'));
-    await user.click(screen.getByLabelText('Travel'));
+    await user.click(screen.getByLabelText('Groceries and supermarkets'));
+    await user.click(screen.getByLabelText('Gas stations and EV charging'));
+    await user.click(screen.getByLabelText('Flights'));
 
-    expect(screen.getByLabelText('Shopping')).toBeDisabled();
+    expect(screen.getByLabelText('Online shopping')).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Next question' }));
     expect(
       screen.getByRole('button', { name: 'Next question' }),
     ).toBeDisabled();
-    await user.type(screen.getByLabelText('Groceries'), '425.50');
-    await user.type(screen.getByLabelText('Gas'), '95');
-    await user.type(screen.getByLabelText('Travel'), '120');
+    await user.type(
+      screen.getByLabelText('Groceries and supermarkets'),
+      '425.50',
+    );
+    await user.type(
+      screen.getByLabelText('Gas stations and EV charging'),
+      '95',
+    );
+    await user.type(screen.getByLabelText('Flights'), '120');
     await user.click(screen.getByRole('button', { name: 'Next question' }));
     await user.click(screen.getByLabelText('No'));
     await user.click(screen.getByRole('button', { name: 'Next question' }));
@@ -127,7 +133,9 @@ describe('SurveyForm', () => {
       screen.getByRole('heading', { name: 'Review your answers' }),
     ).toBeVisible();
     expect(
-      screen.getByText('Groceries: $425.50, Gas: $95, Travel: $120'),
+      screen.getByText(
+        'Groceries and supermarkets: $425.50, Gas stations and EV charging: $95, Flights: $120',
+      ),
     ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'SEE MY MATCHES' }));
@@ -138,7 +146,7 @@ describe('SurveyForm', () => {
     expect(storedSubmission.category_monthly_spend).toEqual([
       { category_slug: 'groceries', monthly_amount: 425.5 },
       { category_slug: 'gas', monthly_amount: 95 },
-      { category_slug: 'travel', monthly_amount: 120 },
+      { category_slug: 'flights', monthly_amount: 120 },
     ]);
     expect(push).toHaveBeenCalledWith(
       '/results?mode=survey&filters=no-credit-history,cashback,no-annual-fee',

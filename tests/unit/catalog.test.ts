@@ -101,7 +101,7 @@ describe('rankCards', () => {
       accepts_annual_fee: false,
       card_filter_preferences: [],
       category_monthly_spend: [],
-      credit_score_band: 'none',
+      credit_score_band: 'no_history',
       extra_benefit_slugs: [],
       income_range: 'under_40000',
       primary_goal: 'building_credit',
@@ -158,7 +158,7 @@ describe('rankCards', () => {
     ).toBe('Best match');
   });
 
-  it('maps survey shopping to the catalog online-shopping reward category', () => {
+  it('maps online shopping to the catalog online-shopping reward category', () => {
     const card = selectVisibleCatalogCards(catalogFixture)[1];
     const surveyAnswers: SurveySubmission = {
       accepts_annual_fee: true,
@@ -168,7 +168,7 @@ describe('rankCards', () => {
       extra_benefit_slugs: [],
       income_range: '60001_to_80000',
       primary_goal: 'low_or_no_annual_fee',
-      priority_category_slugs: ['shopping'],
+      priority_category_slugs: ['online-shopping'],
       user_filter_preferences: [],
       user_preferences: {
         accepts_annual_fee: true,
@@ -191,8 +191,50 @@ describe('rankCards', () => {
     );
 
     expect(match.hasCategoryOverlap).toBe(true);
+    expect(match.rating).not.toBe('Best match');
     expect(match.mode).toBe('category-focused');
-    expect(match.reasons[0]).toBe('Category match: Shopping.');
+    expect(match.reasons[0]).toBe('Category match: Online shopping.');
+  });
+
+  it('treats broad travel rewards as low-confidence coverage for a specific travel type', () => {
+    const card = selectVisibleCatalogCards(catalogFixture)[1];
+    const match = getCardMatch(
+      {
+        ...card,
+        rewardCategories: [
+          {
+            ...card.rewardCategories[0],
+            categorySlug: 'travel',
+            categoryLabel: 'Travel',
+          },
+        ],
+      },
+      {
+        activeFilters: [],
+        surveyAnswers: {
+          accepts_annual_fee: true,
+          card_filter_preferences: [],
+          category_monthly_spend: [
+            { category_slug: 'flights', monthly_amount: 300 },
+          ],
+          credit_score_band: 'good',
+          extra_benefit_slugs: [],
+          income_range: '60001_to_80000',
+          primary_goal: 'travel_rewards',
+          priority_category_slugs: ['flights'],
+          user_filter_preferences: [],
+          user_preferences: {
+            accepts_annual_fee: true,
+            wants_travel_rewards: true,
+          },
+        },
+      },
+    );
+
+    expect(match.hasCategoryOverlap).toBe(true);
+    expect(match.reasons).toContain(
+      'General travel coverage: Flights. Check the card’s terms before applying.',
+    );
   });
 
   it('explains when spending amounts are missing or unsupported', () => {
@@ -222,7 +264,7 @@ describe('rankCards', () => {
         activeFilters: [],
         surveyAnswers: {
           ...baseAnswers,
-          priority_category_slugs: ['shopping'],
+          priority_category_slugs: ['flights'],
         },
       }).reasons,
     ).toContain('Monthly spending is not supported for this category.');

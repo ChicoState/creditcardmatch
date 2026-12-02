@@ -12,10 +12,17 @@ export interface AccountDashboardData {
   availableCards: CatalogCard[];
   rewardCategories: RewardCategoryRow[];
   spend: AccountSpendSummary[];
-  savedSurvey: SavedSurveyData | null;
+  savedSurvey: SavedSurveyState | null;
 }
 
 export interface SavedSurveyData {
   answers: SurveySubmission;
   savedAt: string | null;
 }
+
+export interface OutdatedSavedSurveyData {
+  outdated: true;
+  savedAt: string | null;
+}
+
+export type SavedSurveyState = SavedSurveyData | OutdatedSavedSurveyData;

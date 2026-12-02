@@ -132,12 +132,17 @@ spending and the user provides a positive amount.
 Category matching follows these rules:
 
 - Reward categories must use normalized slugs such as `groceries`, `dining`,
-  and `travel`.
-- Survey category labels may use aliases that resolve to one or more catalog
-  slugs. The current aliases include `shopping` → `online_shopping`,
-  `streaming-entertainment` → `streaming`, and `everyday-purchases` → `other`.
+  `gas`, `streaming`, and `online_shopping`.
+- Specific survey categories resolve to exact catalog slugs where the catalog
+  has explicit evidence. Flights, hotels, rental cars, and transit/rideshare
+  may use the separate `travel` catalog category only as low-confidence
+  general-travel coverage.
 - Structured reward-category data determines ranking; free-form descriptions
   and benefit text do not.
+- Specific transaction categories require explicit catalog evidence. Broad
+  issuer language such as `travel` may produce a low-confidence `General
+travel coverage` result with a disclaimer, but does not prove coverage for
+  every travel subtype.
 - Any overlap between a user category and a card reward category keeps the card
   eligible for display.
 - Higher-spend categories contribute more to the score than lower-spend
@@ -169,11 +174,15 @@ those cards appear equally suitable to cards that fit their confirmed range.
 
 ## Other preferences
 
-Annual-fee preference is a soft ranking signal:
+Annual-fee preference has two behaviors:
 
-- A card that follows the user’s annual-fee preference receives a higher score.
-- A conflicting annual fee lowers the score.
-- Annual-fee conflict does not hide the card.
+- A user who accepts annual fees may see both fee and no-fee cards ranked by
+  the other supported signals.
+- A user who does not accept annual fees receives no-fee cards as direct
+  matches. Annual-fee cards are excluded from direct matches, but may appear
+  as `Broader option` results when no suitable no-fee matches remain.
+- Broader annual-fee results must explain the tradeoff rather than appearing
+  equivalent to direct no-fee matches.
 
 Income answers do not affect ranking. Confirmed extra-benefit evidence can add
 the small bonus described in Slice 2; unknown benefit data remains neutral.

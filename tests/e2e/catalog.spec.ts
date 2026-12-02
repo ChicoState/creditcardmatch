@@ -30,9 +30,9 @@ async function completeSurvey(
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel(primaryGoal).check();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries').check();
+  await page.getByLabel('Groceries and supermarkets').check();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries').fill('425');
+  await page.getByLabel('Groceries and supermarkets').fill('425');
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel(annualFee, { exact: true }).check();
   await page.getByRole('button', { name: 'Next question' }).click();
@@ -153,7 +153,7 @@ test('issue #3: a cash-back survey path returns a focused shortlist', async ({
   ).toHaveCount(0);
   await expectEveryCardToExplain(
     page.locator('article.result-card'),
-    'Category match: Groceries.',
+    'Category match: Groceries and supermarkets.',
   );
 });
 
@@ -162,7 +162,7 @@ test('issue #9: result chips match filters derived from the survey', async ({
 }) => {
   await page.goto('/survey');
   await completeSurvey(page, {
-    creditScore: 'Building/no score yet',
+    creditScore: 'No credit history / no score',
     primaryGoal: 'Cash back',
   });
   await page.getByRole('button', { name: 'SEE MY MATCHES' }).click();

@@ -4,14 +4,17 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 
 import { clearSurveyAnswersAction } from '../lib/account/actions';
-import type { SavedSurveyData } from '../lib/account/types';
+import type {
+  OutdatedSavedSurveyData,
+  SavedSurveyData,
+} from '../lib/account/types';
 import { clearSurveyAnswers } from '../lib/storage/survey-storage';
 import { SurveyAnswerSummary } from './survey-answer-summary';
 
 export function SavedSurveySection({
   savedSurvey,
 }: {
-  savedSurvey: SavedSurveyData | null;
+  savedSurvey: SavedSurveyData | OutdatedSavedSurveyData | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
@@ -41,7 +44,7 @@ export function SavedSurveySection({
       aria-labelledby="saved-survey-heading"
     >
       <h2 id="saved-survey-heading">Saved survey</h2>
-      {current ? (
+      {current && 'answers' in current ? (
         <>
           <p>
             Your answers are saved. Review your recommended cards without
@@ -70,6 +73,16 @@ export function SavedSurveySection({
               {pending ? 'Clearing…' : 'Clear saved survey'}
             </button>
           </div>
+        </>
+      ) : current && 'outdated' in current ? (
+        <>
+          <p role="status">
+            Your saved survey uses an older version and is unavailable for
+            current recommendations.
+          </p>
+          <Link className="primary-action" href="/survey">
+            Start a new survey
+          </Link>
         </>
       ) : (
         <>

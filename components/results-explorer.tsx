@@ -13,6 +13,7 @@ import {
 import type { CatalogCard, FilterRow } from '../lib/catalog/types';
 import {
   clearSurveyAnswers,
+  hasOutdatedSurveyAnswers,
   loadSurveyAnswers,
   SURVEY_STORAGE_KEY,
 } from '../lib/storage/survey-storage';
@@ -87,6 +88,17 @@ export function ResultsExplorer({
           })
         : null,
     [storedSurveyAnswers, surveyMode],
+  );
+  const browserSurveyOutdated = useMemo(
+    () =>
+      surveyMode &&
+      !browserSurveyAnswers &&
+      hasOutdatedSurveyAnswers({
+        getItem: () => storedSurveyAnswers,
+        setItem: () => {},
+        removeItem: () => {},
+      }),
+    [browserSurveyAnswers, storedSurveyAnswers, surveyMode],
   );
   const surveyAnswers =
     mode === 'saved' ? savedSurveyAnswers : browserSurveyAnswers;
@@ -177,6 +189,12 @@ export function ResultsExplorer({
         <p className="saved-results-notice" role="status">
           Your survey answers have been saved. These recommendations use your
           saved answers and the current card catalog.
+        </p>
+      )}
+      {browserSurveyOutdated && (
+        <p className="saved-results-notice" role="status">
+          Your saved survey uses an older version and is unavailable for current
+          recommendations. <Link href="/survey">Start a new survey</Link>.
         </p>
       )}
       <ComparisonCart cards={cards} />
