@@ -9,6 +9,7 @@ import {
   saveCardRosterAction,
 } from '../lib/account/actions';
 import type { CatalogCard, RewardCategoryRow } from '../lib/catalog/types';
+import { CardArtwork } from './card-artwork';
 import Link from 'next/link';
 
 interface AccountRosterProps {
@@ -168,8 +169,13 @@ export function AccountRoster({
         <ul className="roster-list">
           {roster.map((card) => (
             <li className="roster-card" key={card.cardId}>
-              <div>
+              <div className="roster-card__details card-name-artwork">
                 <h3>{card.cardName}</h3>
+                <CardArtwork
+                  slug={card.slug}
+                  cardName={card.cardName}
+                  size="thumbnail"
+                />
                 <p>
                   {card.issuer} <span aria-hidden="true">·</span>{' '}
                   {rewardTypeLabel(card.rewardType)}
@@ -253,7 +259,14 @@ export function AccountRoster({
                     onClick={() => toggleDraftCard(card.cardId)}
                     type="button"
                   >
-                    <span>{card.cardName}</span>
+                    <span className="card-catalog__name card-name-artwork">
+                      <span>{card.cardName}</span>
+                      <CardArtwork
+                        slug={card.slug}
+                        cardName={card.cardName}
+                        size="thumbnail"
+                      />
+                    </span>
                     <small>{isSelected ? 'Selected' : 'Not selected'}</small>
                   </button>
                 );

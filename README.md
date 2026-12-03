@@ -201,6 +201,12 @@ The team spreadsheet is the source of truth for every card fact. Do not hand-edi
 
 The generator reports the CSV file and row for duplicate or unknown slugs, invalid enumerated values, blank required columns, missing `other` reward rows, and incomplete reward-cap pairs. Blank nullable cells are emitted as SQL `NULL`.
 
+## Card artwork
+
+Drop PNGs into `public/images/cards/`, named after each card's catalog slug (for example, `citi-double-cash.png`). Artwork appears throughout the catalog, bookmarks, comparison, and account card lists. Missing or failed images show **N/A**; no database changes are needed.
+
+See the [artwork instructions and card filename reference](docs/card-artwork.md) for the exact filenames.
+
 ## Commands
 
 | Command                                     | Current scope                                                                                                                                                                                   |

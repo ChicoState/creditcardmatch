@@ -24,7 +24,9 @@ export default async function CardRequestsPage({
     .order('created_at', { ascending: false })
     .order('request_id', { ascending: false })
     .range((page - 1) * 20, page * 20 - 1);
-  if (error) throw new Error('Unable to load your requests. Please try again.');
+  if (error) {
+    console.warn('Card request history unavailable.', { code: error.code });
+  }
   return (
     <main className="page-shell request-page">
       <h1>Enter a card and its details</h1>
@@ -34,7 +36,12 @@ export default async function CardRequestsPage({
         aria-labelledby="request-history-heading"
       >
         <h2 id="request-history-heading">Your requests</h2>
-        {data?.length ? (
+        {error ? (
+          <div role="status">
+            <p>Your request history is temporarily unavailable.</p>
+            <a href={`?page=${page}`}>Reload request history</a>
+          </div>
+        ) : data?.length ? (
           <ul>
             {(data as CardRequest[]).map((request) => (
               <li key={request.request_id}>
@@ -64,12 +71,14 @@ export default async function CardRequestsPage({
         ) : (
           <p>You haven’t requested any cards yet.</p>
         )}
-        <nav className="request-actions" aria-label="Request history pages">
-          {page > 1 ? <Link href={`?page=${page - 1}`}>Previous</Link> : null}
-          {page * 20 < (count ?? 0) ? (
-            <Link href={`?page=${page + 1}`}>Next</Link>
-          ) : null}
-        </nav>
+        {!error && (
+          <nav className="request-actions" aria-label="Request history pages">
+            {page > 1 ? <Link href={`?page=${page - 1}`}>Previous</Link> : null}
+            {page * 20 < (count ?? 0) ? (
+              <Link href={`?page=${page + 1}`}>Next</Link>
+            ) : null}
+          </nav>
+        )}
       </section>
     </main>
   );

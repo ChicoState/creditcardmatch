@@ -39,6 +39,11 @@ describe('compare page', () => {
     render(await ComparePage(), { wrapper: ComparisonProvider });
     const table = screen.getByRole('table', { name: 'Card comparison' });
     expect(
+      within(table).getByRole('img', {
+        name: 'Harbor Starter Card card artwork',
+      }),
+    ).toBeVisible();
+    expect(
       within(table).getByText('A fictional starter card for unit tests.'),
     ).toBeVisible();
     expect(within(table).getByText('First benefit')).toBeVisible();

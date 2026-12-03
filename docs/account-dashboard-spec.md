@@ -41,6 +41,9 @@ answers, and matchmaking changes are out of scope.
 - Row-level policies permit authenticated users to read and mutate only their
   own roster rows.
 - Dashboard reads and mutations verify the Supabase Auth user server-side.
+- Dashboard loading depends on the roster, catalog, and category spending. It
+  does not read the saved-survey JSON or timestamp used by account details and
+  saved matchmaking results; unavailable saved-survey fields cannot block it.
 - Survey answers remain locally available to anonymous users; signed-in survey
   submissions are also persisted to the existing owner-scoped survey tables so
   the account dashboard can show them across devices.

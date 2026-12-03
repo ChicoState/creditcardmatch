@@ -19,6 +19,7 @@ vi.mock('../../lib/catalog/visibility', () => ({
 }));
 
 import {
+  getAccountDashboardData,
   getCurrentCardsPageData,
   mergeAccountSpend,
 } from '../../lib/account/data';
@@ -65,6 +66,81 @@ describe('getCurrentCardsPageData', () => {
 
     expect(authClient.from).toHaveBeenCalledTimes(1);
     expect(authClient.from).toHaveBeenCalledWith('user_card_roster');
+  });
+});
+
+describe('getAccountDashboardData', () => {
+  const spending = {
+    data: [{ category_id: 21, monthly_amount: '450' }],
+    error: null as { message: string } | null,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    spending.data = [{ category_id: 21, monthly_amount: '450' }];
+    spending.error = null;
+    createAuthServerClient.mockResolvedValue(authClient);
+    authClient.auth.getUser.mockResolvedValue({
+      data: { user: { id: 'user-1', user_metadata: { username: 'alex' } } },
+    });
+    authClient.from.mockImplementation((table: string) => ({
+      select: vi.fn(() => ({
+        eq: vi.fn((column: string, value: string) => {
+          expect(column).toBe('user_id');
+          expect(value).toBe('user-1');
+          if (table === 'user_preferences') {
+            return {
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: null,
+                error: {
+                  code: '42703',
+                  message: 'column survey_answers does not exist',
+                },
+              }),
+            };
+          }
+          if (table === 'user_category_spend') return Promise.resolve(spending);
+          if (table === 'user_card_roster')
+            return Promise.resolve({ data: [{ card_id: 7 }], error: null });
+          throw new Error(`Unexpected database table: ${table}`);
+        }),
+      })),
+    }));
+    getCatalogData.mockResolvedValue({
+      cards: [{ cardId: 7, cardName: 'Test Card' }],
+      rewardCategories: [
+        {
+          category_id: 21,
+          category_name: 'Groceries',
+          slug: 'groceries',
+          display_order: 1,
+        },
+      ],
+    });
+  });
+
+  it('loads roster and spending when saved-survey columns are unavailable', async () => {
+    await expect(getAccountDashboardData()).resolves.toMatchObject({
+      userId: 'user-1',
+      username: 'alex',
+      roster: [{ cardId: 7 }],
+      spend: [{ categorySlug: 'groceries', monthlyAmount: 450 }],
+    });
+    expect(authClient.from).not.toHaveBeenCalledWith('user_preferences');
+  });
+
+  it('opens with zero spending when the user has no saved spending', async () => {
+    spending.data = [];
+    await expect(getAccountDashboardData()).resolves.toMatchObject({
+      spend: [{ categorySlug: 'groceries', monthlyAmount: 0 }],
+    });
+  });
+
+  it('still reports failures to load the spending used by reward calculations', async () => {
+    spending.error = { message: 'Spending query failed' };
+    await expect(getAccountDashboardData()).rejects.toThrow(
+      'Unable to load your saved spending answers.',
+    );
   });
 });
 

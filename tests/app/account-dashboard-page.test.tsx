@@ -11,7 +11,6 @@ vi.mock('../../lib/account/data', () => ({
     availableCards: [],
     rewardCategories: [],
     spend: [],
-    savedSurvey: null,
   }),
 }));
 

@@ -31,6 +31,47 @@ afterEach(() => {
 });
 
 describe('ResultsExplorer card details', () => {
+  it('keeps PNG artwork and its N/A fallback when a card has no network', () => {
+    const card = {
+      ...selectVisibleCatalogCards(catalogFixture)[0],
+      network: null,
+    };
+    render(
+      <ResultsExplorer
+        activeFilters={[]}
+        cards={[card]}
+        filters={catalogFixture.filters}
+      />,
+      { wrapper: ComparisonProvider },
+    );
+
+    const heading = screen.getByRole('heading', { name: card.cardName });
+    expect(heading.closest('article')).toHaveAttribute(
+      'id',
+      `card-${card.cardId}`,
+    );
+    expect(
+      heading.closest('article')?.querySelector('.catalog-card-anchor'),
+    ).toHaveAttribute('id', `card-${card.slug}`);
+    const image = screen.getByRole('img', {
+      name: `${card.cardName} card artwork`,
+    });
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(
+      screen.queryByText('Network', { exact: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.error(image);
+    expect(
+      screen.getByRole('img', {
+        name: `Artwork unavailable for ${card.cardName}`,
+      }),
+    ).toHaveTextContent('N/A');
+  });
+
   const surveyAnswers: SurveySubmission = {
     accepts_annual_fee: false,
     card_filter_preferences: [],
@@ -207,6 +248,9 @@ describe('ResultsExplorer card details', () => {
     expect(details.getByText('Secured · $49 minimum deposit')).toBeVisible();
     expect(details.getByText('No rewards')).toBeVisible();
     expect(details.getByText('Mastercard')).toBeVisible();
+    expect(
+      details.getByRole('img', { name: 'Harbor Starter Card card artwork' }),
+    ).toBeVisible();
   });
 
   it('hides zero and unconfirmed one-time or monthly fees', () => {
