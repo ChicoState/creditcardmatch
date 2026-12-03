@@ -16,7 +16,7 @@ function submission(amount: number) {
   return deriveSurveySubmission({
     acceptsAnnualFee: laterSave,
     categorySpend: { [category]: String(amount) },
-    creditScore: laterSave ? 'excellent' : 'good',
+    creditScore: laterSave ? 'exceptional' : 'good',
     extraBenefits: [],
     incomeRange: laterSave ? 'over_100000' : '40001_to_60000',
     primaryGoal: laterSave ? 'travel_rewards' : 'cash_back',

@@ -73,7 +73,7 @@ export function SurveyAnswerSummary({ answers }: SurveyAnswerSummaryProps) {
             </dd>
           </div>
           <div>
-            <dt>Credit score range</dt>
+            <dt>Credit status</dt>
             <dd>
               {optionLabel(CREDIT_SCORE_OPTIONS, answers.credit_score_band)}
             </dd>

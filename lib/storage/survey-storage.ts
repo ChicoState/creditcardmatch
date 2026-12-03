@@ -1,4 +1,8 @@
-import { isSurveySubmission, type SurveySubmission } from '../config/survey';
+import {
+  isLegacySurveySubmission,
+  isSurveySubmission,
+  type SurveySubmission,
+} from '../config/survey';
 
 export const SURVEY_STORAGE_KEY = 'ccm:survey:v2';
 
@@ -43,6 +47,24 @@ export function loadSurveyAnswers(
     return isSurveySubmission(parsedValue) ? parsedValue : null;
   } catch {
     return null;
+  }
+}
+
+export function hasOutdatedSurveyAnswers(
+  storage: StorageLike | null = browserStorage(),
+): boolean {
+  if (!storage) return false;
+
+  try {
+    const storedValue = storage.getItem(SURVEY_STORAGE_KEY);
+    if (!storedValue) return false;
+
+    const parsedValue: unknown = JSON.parse(storedValue);
+    return (
+      isLegacySurveySubmission(parsedValue) && !isSurveySubmission(parsedValue)
+    );
+  } catch {
+    return false;
   }
 }
 

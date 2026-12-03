@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { SurveySubmission } from '../../lib/config/survey';
 import {
   clearSurveyAnswers,
+  hasOutdatedSurveyAnswers,
   loadSurveyAnswers,
   saveSurveyAnswers,
   SURVEY_STORAGE_KEY,
@@ -86,6 +87,22 @@ describe('survey storage', () => {
     };
 
     expect(loadSurveyAnswers(storage)).toBeNull();
+  });
+
+  it('recognizes an old survey snapshot without making it available', () => {
+    const storage = {
+      getItem: () =>
+        JSON.stringify({
+          ...submission,
+          credit_score_band: 'none',
+          priority_category_slugs: ['travel'],
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    };
+
+    expect(loadSurveyAnswers(storage)).toBeNull();
+    expect(hasOutdatedSurveyAnswers(storage)).toBe(true);
   });
 
   it.each([

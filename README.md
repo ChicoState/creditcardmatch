@@ -30,6 +30,19 @@ The account browser flow is `PLAYWRIGHT_BASE_URL=http://localhost:3001 npx
 playwright test tests/e2e/account.spec.ts --workers=1 --project=chromium`.
 See [the account plan](docs/account-details-plan.md) for acceptance criteria.
 
+## Card requests
+
+Signed-in users can request missing cards and track decisions at
+`/account/card-requests`. Admins review and complete catalog information at
+`/admin/card-requests`; approval publishes a verified card atomically or links an
+existing active card. Both links are in the profile dropdown, with review visible
+only to admins.
+
+This feature requires the reviewed `20261201120000_card_request_publishing.sql`
+migration. It has been tested in a disposable database and has **not** been applied
+to the shared local or remote stack. See [card-request operations and verification](docs/card-requests.md)
+for admin membership, publishing requirements, and tests.
+
 ## Repository map
 
 | Location                    | Purpose                                                          |

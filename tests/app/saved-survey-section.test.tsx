@@ -20,7 +20,10 @@ vi.mock('../../lib/storage/survey-storage', () => ({
 }));
 
 import { SavedSurveySection } from '../../components/saved-survey-section';
-import type { SavedSurveyData } from '../../lib/account/types';
+import type {
+  OutdatedSavedSurveyData,
+  SavedSurveyData,
+} from '../../lib/account/types';
 
 const savedSurvey: SavedSurveyData = {
   savedAt: '2026-11-18T12:00:00.000Z',
@@ -41,6 +44,10 @@ const savedSurvey: SavedSurveyData = {
       wants_travel_rewards: false,
     },
   },
+};
+const outdatedSurvey: OutdatedSavedSurveyData = {
+  outdated: true,
+  savedAt: '2026-11-18T12:00:00.000Z',
 };
 
 describe('SavedSurveySection', () => {
@@ -77,5 +84,18 @@ describe('SavedSurveySection', () => {
         screen.getByText(/account survey was cleared, but we could not clear/i),
       ).toBeVisible(),
     );
+  });
+
+  it('explains when saved answers use an older survey version', () => {
+    render(<SavedSurveySection savedSurvey={outdatedSurvey} />);
+
+    expect(
+      screen.getByText(
+        'Your saved survey uses an older version and is unavailable for current recommendations.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Start a new survey' }),
+    ).toBeVisible();
   });
 });

@@ -92,6 +92,20 @@ describe.each([
     });
     await expect(load()).resolves.toBeNull();
   });
+
+  it('identifies outdated saved answers without migrating or preloading them', async () => {
+    mocks.maybeSingle.mockResolvedValue({
+      data: {
+        survey_answers: { ...answers, credit_score_band: 'none' },
+        survey_saved_at: '2026-11-01T12:00:00Z',
+      },
+      error: null,
+    });
+    await expect(load()).resolves.toEqual({
+      outdated: true,
+      savedAt: '2026-11-01T12:00:00Z',
+    });
+  });
 });
 
 it('keeps the survey public without querying personal data for guests', async () => {

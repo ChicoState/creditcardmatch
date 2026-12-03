@@ -48,8 +48,11 @@ describe('ResultsExplorer card details', () => {
     const heading = screen.getByRole('heading', { name: card.cardName });
     expect(heading.closest('article')).toHaveAttribute(
       'id',
-      `card-${card.slug}`,
+      `card-${card.cardId}`,
     );
+    expect(
+      heading.closest('article')?.querySelector('.catalog-card-anchor'),
+    ).toHaveAttribute('id', `card-${card.slug}`);
     const image = screen.getByRole('img', {
       name: `${card.cardName} card artwork`,
     });
@@ -73,7 +76,7 @@ describe('ResultsExplorer card details', () => {
     accepts_annual_fee: false,
     card_filter_preferences: [],
     category_monthly_spend: [],
-    credit_score_band: 'none',
+    credit_score_band: 'no_history',
     extra_benefit_slugs: [],
     income_range: 'under_40000',
     primary_goal: 'building_credit',
@@ -233,7 +236,10 @@ describe('ResultsExplorer card details', () => {
       .getByRole('heading', { name: 'Harbor Starter Card' })
       .closest('article');
     expect(card).not.toBeNull();
-    expect(card).toHaveAttribute('id', 'card-harbor-starter-card');
+    expect(card).toHaveAttribute('id', 'card-10');
+    const slugAnchor = document.getElementById('card-harbor-starter-card');
+    expect(slugAnchor).not.toBeNull();
+    expect(slugAnchor?.closest('article')).toBe(card);
     const details = within(card as HTMLElement);
 
     expect(details.getByText('$0 first year')).toBeVisible();
@@ -274,7 +280,7 @@ describe('ResultsExplorer card details', () => {
       accepts_annual_fee: false,
       card_filter_preferences: [],
       category_monthly_spend: [],
-      credit_score_band: 'none',
+      credit_score_band: 'no_history',
       extra_benefit_slugs: [],
       income_range: 'under_40000',
       primary_goal: 'building_credit',
@@ -393,7 +399,7 @@ describe('ResultsExplorer card details', () => {
     fireEvent.click(screen.getByText('Your answers'));
     expect(
       within(answersGuide as HTMLElement).getByText(
-        'Dining & food delivery · $400/month',
+        'Restaurants, takeout, and delivery · $400/month',
       ),
     ).toBeVisible();
     expect(

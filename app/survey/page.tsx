@@ -21,7 +21,9 @@ export default async function SurveyPage({
         </p>
       </header>
       <SurveyForm
-        savedSubmission={savedSurvey?.answers}
+        savedSubmission={
+          savedSurvey && 'answers' in savedSurvey ? savedSurvey.answers : null
+        }
         startAtReview={params.review === '1'}
       />
     </main>

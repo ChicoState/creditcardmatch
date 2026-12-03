@@ -14,13 +14,13 @@ test('a signed-in user can save, reuse, and revisit survey recommendations', asy
   await page.goto('/survey');
   await page.getByLabel('$40,001–$60,000').click();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Building/no score yet').click();
+  await page.getByLabel('No credit history / no score').click();
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel('Cash back').click();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries').click();
+  await page.getByLabel('Groceries and supermarkets').click();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries').fill('250');
+  await page.getByLabel('Groceries and supermarkets').fill('250');
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel('No').click();
   await page.getByRole('button', { name: 'Next question' }).click();

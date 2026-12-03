@@ -13,10 +13,13 @@ import {
   SURVEY_FILTER_SLUGS,
 } from '../../lib/config/survey';
 
-const migration = readFileSync(
+const migration = `${readFileSync(
   'supabase/migrations/20261014120000_card_details.sql',
   'utf8',
-);
+)}\n${readFileSync(
+  'supabase/migrations/20261202120000_survey_revision.sql',
+  'utf8',
+)}`;
 const filterMigrations = [
   readFileSync(
     'supabase/migrations/20260930120000_revise_credit_card_match_schema.sql',
@@ -41,17 +44,19 @@ function seededFilterSlugs(): string[] {
 }
 
 function valuesFromCheckConstraint(constraintName: string): string[] {
-  const constraint = migration.match(
-    new RegExp(
-      `ADD CONSTRAINT ${constraintName}\\s+CHECK \\(\\w+ IN \\(([^)]*)\\)\\)`,
-      'su',
+  const constraints = [
+    ...migration.matchAll(
+      new RegExp(
+        `(?:ADD CONSTRAINT ${constraintName}\\s+CHECK \\(\\w+ IN \\(([^)]*)\\)\\)|CONSTRAINT ${constraintName}\\s+CHECK \\(\\w+ IN \\(([^)]*)\\)\\))`,
+        'gsu',
+      ),
     ),
-  );
+  ];
+  const constraint = constraints.at(-1);
 
   expect(constraint, `${constraintName} must exist`).not.toBeNull();
-  return [...(constraint?.[1].matchAll(/'([^']+)'/gu) ?? [])].map(
-    (match) => match[1],
-  );
+  const values = constraint?.[1] ?? constraint?.[2] ?? '';
+  return [...values.matchAll(/'([^']+)'/gu)].map((match) => match[1]);
 }
 
 describe('deriveSurveySubmission', () => {
@@ -60,10 +65,10 @@ describe('deriveSurveySubmission', () => {
       incomeRange: '40001_to_60000',
       creditScore: 'good',
       primaryGoal: 'cash_back',
-      priorityCategories: ['gas', 'shopping', 'transit-rideshare'],
+      priorityCategories: ['gas', 'online-shopping', 'transit-rideshare'],
       categorySpend: {
         gas: '95',
-        shopping: '180',
+        'online-shopping': '180',
         'transit-rideshare': '75',
       },
       acceptsAnnualFee: false,
@@ -76,13 +81,13 @@ describe('deriveSurveySubmission', () => {
   it('maps score bands and primary goals while retaining future preferences', () => {
     const submission = deriveSurveySubmission({
       incomeRange: '40001_to_60000',
-      creditScore: 'none',
+      creditScore: 'no_history',
       primaryGoal: 'cash_back',
-      priorityCategories: ['groceries', 'gas', 'travel'],
+      priorityCategories: ['groceries', 'gas', 'flights'],
       categorySpend: {
         groceries: '425.50',
         gas: '95',
-        travel: '120',
+        flights: '120',
       },
       acceptsAnnualFee: false,
       extraBenefits: ['purchase-protection', 'welcome-bonus'],
@@ -97,12 +102,12 @@ describe('deriveSurveySubmission', () => {
     expect(submission.user_preferences).toMatchObject({
       accepts_annual_fee: false,
     });
-    expect(submission.credit_score_band).toBe('none');
+    expect(submission.credit_score_band).toBe('no_history');
     expect(submission.income_range).toBe('40001_to_60000');
     expect(submission.category_monthly_spend).toEqual([
       { category_slug: 'groceries', monthly_amount: 425.5 },
       { category_slug: 'gas', monthly_amount: 95 },
-      { category_slug: 'travel', monthly_amount: 120 },
+      { category_slug: 'flights', monthly_amount: 120 },
     ]);
     expect(submission.user_filter_preferences).toEqual([
       { filter_slug: 'no-credit-history', preference: 'want' },
@@ -113,7 +118,7 @@ describe('deriveSurveySubmission', () => {
     expect(submission.priority_category_slugs).toEqual([
       'groceries',
       'gas',
-      'travel',
+      'flights',
     ]);
     expect(submission.extra_benefit_slugs).toEqual([
       'purchase-protection',
@@ -160,7 +165,7 @@ describe('deriveSurveySubmission', () => {
     const submission = deriveSurveySubmission({
       acceptsAnnualFee: true,
       categorySpend: {},
-      creditScore: 'none',
+      creditScore: 'no_history',
       extraBenefits: [],
       incomeRange: 'over_100000',
       primaryGoal: 'building_credit',
@@ -193,7 +198,11 @@ describe('survey database enum compatibility', () => {
       'user_preferences_income_range_check',
     );
 
-    expect(creditScoreCheckValues).toEqual([...CREDIT_SCORE_RANGE_VALUES]);
+    expect(creditScoreCheckValues).toEqual([
+      ...CREDIT_SCORE_RANGE_VALUES,
+      'none',
+      'excellent',
+    ]);
     expect(incomeCheckValues).toEqual([...INCOME_RANGE_VALUES]);
 
     for (const option of SURVEY_CONFIG.creditScore.options) {

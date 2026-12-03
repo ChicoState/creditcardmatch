@@ -30,9 +30,9 @@ async function completeSurvey(
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel(primaryGoal).check();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries').check();
+  await page.getByLabel('Groceries and supermarkets').check();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries').fill('425');
+  await page.getByLabel('Groceries and supermarkets').fill('425');
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel(annualFee, { exact: true }).check();
   await page.getByRole('button', { name: 'Next question' }).click();
@@ -50,6 +50,23 @@ test('issue #2: a visitor can browse a non-empty active catalog', async ({
   ).toBeVisible();
   await expect(page.locator('article.result-card').first()).toBeVisible();
   await expect(page.getByText(/^[1-9]\d* matches?$/)).toBeVisible();
+});
+
+test('numeric and slug card links target the same catalog card', async ({
+  page,
+}) => {
+  await page.goto('/results');
+  const card = page.locator('article.result-card').last();
+  const numericId = await card.getAttribute('id');
+  const slugId = await card.locator('.catalog-card-anchor').getAttribute('id');
+  expect(numericId).toBeTruthy();
+  expect(slugId).toBeTruthy();
+
+  for (const id of [numericId, slugId]) {
+    await page.goto(`/results#${id}`);
+    await expect(page.locator(':target')).toHaveAttribute('id', id!);
+    await expect(card).toBeInViewport();
+  }
 });
 
 test('every visible Apply link uses a secure new-tab destination', async ({
@@ -153,7 +170,7 @@ test('issue #3: a cash-back survey path returns a focused shortlist', async ({
   ).toHaveCount(0);
   await expectEveryCardToExplain(
     page.locator('article.result-card'),
-    'Category match: Groceries.',
+    'Category match: Groceries and supermarkets.',
   );
 });
 
@@ -162,7 +179,7 @@ test('issue #9: result chips match filters derived from the survey', async ({
 }) => {
   await page.goto('/survey');
   await completeSurvey(page, {
-    creditScore: 'Building/no score yet',
+    creditScore: 'No credit history / no score',
     primaryGoal: 'Cash back',
   });
   await page.getByRole('button', { name: 'SEE MY MATCHES' }).click();
