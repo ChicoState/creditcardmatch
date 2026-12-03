@@ -14,7 +14,6 @@ export interface AccountDashboardData {
   availableCards: CatalogCard[];
   rewardCategories: RewardCategoryRow[];
   spend: AccountSpendSummary[];
-  savedSurvey: SavedSurveyData | null;
 }
 
 export interface SavedSurveyData {
