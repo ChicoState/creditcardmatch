@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));
@@ -105,6 +106,52 @@ describe('ResultsExplorer card details', () => {
         name: 'Remove Harbor Starter Card from bookmarks',
       }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('hides current cards from the general catalog unless opted in', () => {
+    const currentCardId = catalogFixture.creditCards[0].card_id;
+
+    render(
+      <ResultsExplorer
+        activeFilters={[]}
+        cards={selectVisibleCatalogCards(catalogFixture)}
+        currentCardIds={[currentCardId]}
+        filters={catalogFixture.filters}
+      />,
+      { wrapper: ComparisonProvider },
+    );
+
+    expect(
+      screen.queryByRole('heading', { name: 'Harbor Starter Card' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Aurora Everyday Card' }),
+    ).toBeVisible();
+  });
+
+  it('lets signed-in users include current cards in the general catalog', async () => {
+    const user = userEvent.setup();
+    const currentCardId = catalogFixture.creditCards[0].card_id;
+
+    render(
+      <ResultsExplorer
+        activeFilters={[]}
+        cards={selectVisibleCatalogCards(catalogFixture)}
+        currentCardIds={[currentCardId]}
+        filters={catalogFixture.filters}
+        isAuthenticated
+      />,
+      { wrapper: ComparisonProvider },
+    );
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Include current cards' }),
+    );
+
+    expect(navigation.push).toHaveBeenCalledWith(
+      '/results?include-current-cards=1',
+      { scroll: false },
+    );
   });
 
   it('silently removes current cards while leaving other survey matches visible', async () => {

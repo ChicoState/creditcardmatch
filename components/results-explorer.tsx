@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 
-import { filterCards, searchCards } from '../lib/catalog/filter-cards';
+import {
+  filterCards,
+  filterCurrentCards,
+  searchCards,
+} from '../lib/catalog/filter-cards';
 import {
   cardsWithCategoryOverlap,
   getCardMatch,
@@ -37,6 +41,7 @@ interface ResultsExplorerProps {
   missingFilterSlugs?: string[];
   bookmarkedCardIds?: number[];
   currentCardIds?: number[];
+  includeCurrentCards?: boolean;
   isAuthenticated?: boolean;
   savedSurveyAnswers?: SurveySubmission | null;
   savedNotice?: boolean;
@@ -66,6 +71,7 @@ export function ResultsExplorer({
   missingFilterSlugs = [],
   bookmarkedCardIds = [],
   currentCardIds = [],
+  includeCurrentCards = false,
   isAuthenticated = false,
   savedSurveyAnswers = null,
   savedNotice = false,
@@ -107,13 +113,16 @@ export function ResultsExplorer({
     [filters],
   );
   const { annualFeeFallbackCards, searchedCards } = useMemo(() => {
-    const filteredCards = filterCards(cards, activeFilters);
+    const catalogCards = surveyMode
+      ? cards
+      : filterCurrentCards(cards, currentCardIds, includeCurrentCards);
+    const filteredCards = filterCards(catalogCards, activeFilters);
     const annualFeeFallback =
       surveyMode &&
       activeFilters.includes('no-annual-fee') &&
       filteredCards.length === 0
         ? filterCards(
-            cards,
+            catalogCards,
             activeFilters.filter(
               (filterSlug) => filterSlug !== 'no-annual-fee',
             ),
@@ -126,7 +135,14 @@ export function ResultsExplorer({
       annualFeeFallbackCards: annualFeeFallback,
       searchedCards: searchCards(cardsToSearch, searchTerm),
     };
-  }, [activeFilters, cards, searchTerm, surveyMode]);
+  }, [
+    activeFilters,
+    cards,
+    currentCardIds,
+    includeCurrentCards,
+    searchTerm,
+    surveyMode,
+  ]);
   const categoryMatchedCards = useMemo(
     () =>
       surveyMode && surveyAnswers
@@ -168,7 +184,15 @@ export function ResultsExplorer({
     surveyMode && rankedCards.length > 0 && displayedCards.length === 0;
 
   function navigateToFilters(nextFilters: string[]) {
-    router.push(buildResultsHref(nextFilters, mode), { scroll: false });
+    router.push(buildResultsHref(nextFilters, mode, includeCurrentCards), {
+      scroll: false,
+    });
+  }
+
+  function navigateToCurrentCardSetting(include: boolean) {
+    router.push(buildResultsHref(activeFilters, mode, include), {
+      scroll: false,
+    });
   }
 
   function clearSurveyData() {
@@ -201,12 +225,15 @@ export function ResultsExplorer({
       <ResultsFilterControls
         activeFilters={activeFilters}
         filters={filters}
+        includeCurrentCards={includeCurrentCards}
+        isAuthenticated={mode === 'browse' && isAuthenticated}
         onAddFilter={(filterSlug) =>
           navigateToFilters(addFilterSlug(activeFilters, filterSlug))
         }
         onRemoveFilter={(filterSlug) =>
           navigateToFilters(removeFilterSlug(activeFilters, filterSlug))
         }
+        onToggleCurrentCards={navigateToCurrentCardSetting}
       />
 
       {surveyMode && (

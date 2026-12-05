@@ -1,5 +1,16 @@
 import type { CatalogCard } from './types';
 
+export function filterCurrentCards(
+  cards: CatalogCard[],
+  currentCardIds: number[],
+  includeCurrentCards: boolean,
+): CatalogCard[] {
+  if (includeCurrentCards || currentCardIds.length === 0) return cards;
+
+  const currentCardIdSet = new Set(currentCardIds);
+  return cards.filter((card) => !currentCardIdSet.has(card.cardId));
+}
+
 export function filterCards(
   cards: CatalogCard[],
   activeFilters: string[],
