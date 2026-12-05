@@ -16,7 +16,10 @@ test.describe.serial('username authentication', () => {
     await page.getByRole('button', { name: 'Create account' }).click();
 
     await expect(page).toHaveURL('/');
-    await page.locator('summary[aria-label="Open account menu"]').click();
+    const accountMenuTrigger = page.locator(
+      'summary[aria-label="Open account menu"]',
+    );
+    await accountMenuTrigger.click();
     const accountMenu = page.getByRole('group', { name: 'Account menu' });
     await expect(
       accountMenu.getByText(username, { exact: true }),
@@ -25,6 +28,11 @@ test.describe.serial('username authentication', () => {
       accountMenu.getByRole('button', { name: 'Log out' }),
     ).toBeVisible();
 
+    await page
+      .getByRole('heading', { name: "Find the card that's right for you!" })
+      .click();
+    await expect(accountMenu).toBeHidden();
+    await accountMenuTrigger.click();
     await accountMenu.getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('link', { name: 'Login' })).toBeVisible();
@@ -36,7 +44,7 @@ test.describe.serial('username authentication', () => {
 
     // Direct login uses safeNextPath's default from lib/auth: /results.
     await expect(page).toHaveURL('/results');
-    await page.locator('summary[aria-label="Open account menu"]').click();
+    await accountMenuTrigger.click();
     await expect(
       accountMenu.getByText(username, { exact: true }),
     ).toBeVisible();

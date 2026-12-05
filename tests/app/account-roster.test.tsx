@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,6 +75,9 @@ describe('AccountRoster', () => {
     );
 
     expect(screen.getByText('Current Card')).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: 'Current Card card artwork' }),
+    ).toBeVisible();
     expect(screen.getByText('Cards you have')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Add a catalog card' }),
@@ -88,6 +91,11 @@ describe('AccountRoster', () => {
       screen.getByRole('button', { name: 'Browse card catalog' }),
     );
     expect(screen.getByRole('dialog', { name: 'Card catalog' })).toBeVisible();
+    expect(
+      within(
+        screen.getByRole('button', { name: 'Other Card, not selected' }),
+      ).getByRole('img', { name: 'Other Card card artwork' }),
+    ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Current Card, selected' }),
     ).toBeVisible();

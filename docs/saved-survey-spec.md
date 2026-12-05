@@ -45,6 +45,11 @@ resolution, or last-completed-operation guarantee for those requests.
 
 ## Success criteria
 
+- Survey and account details pages remain accessible if saved-answer reads
+  fail, including when saved-survey columns are unavailable. They render
+  without preloaded account answers; browser-local answers remain available.
+  Read failures log only a generic warning and error code. Authentication,
+  owner scoping, and save/clear behavior remain unchanged.
 - Complete survey answers round-trip through save and load.
 - Users can decline saving and still see recommendations.
 - Users can choose saved answers or a new survey on return.

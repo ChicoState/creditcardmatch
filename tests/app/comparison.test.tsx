@@ -41,6 +41,11 @@ describe('comparison cart', () => {
       }),
     );
     const cart = screen.getByRole('region', { name: 'Comparison cart' });
+    expect(
+      within(cart).getByRole('img', {
+        name: 'Aurora Everyday Card card artwork',
+      }),
+    ).toBeVisible();
     expect(within(cart).getByText('Aurora Everyday Card')).toBeVisible();
     expect(
       within(cart).getByRole('link', { name: /Compare cards \(1\/4\)/ }),

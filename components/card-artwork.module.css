@@ -1,0 +1,29 @@
+.frame {
+  align-items: center;
+  aspect-ratio: 1.586;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  color: var(--muted-ink);
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  vertical-align: middle;
+}
+
+.card {
+  align-self: center;
+  max-width: 17.5rem;
+  width: 100%;
+}
+
+.thumbnail {
+  font-size: 0.75rem;
+  width: 4rem;
+}
+
+.image {
+  object-fit: contain;
+}

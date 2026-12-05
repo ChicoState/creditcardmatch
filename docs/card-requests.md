@@ -20,6 +20,12 @@ Real cards require manual issuer-source verification. Existing catalog data is p
 
 ## Operations
 
+Request-history query failures render a notice and reload link within the
+history section, keeping the request form accessible. Failed reads are not
+shown as empty history. Submission still uses the authenticated RPC and reports
+its own errors without clearing the user's input. Missing publishing columns
+or RPCs require the reviewed migration; opening the page does not install it.
+
 The forward migration `20261201120000_card_request_publishing.sql` requires team
 review before application. Do not apply it remotely except through the protected
 migration workflow. Existing pending requests remain reviewable; admins must fill

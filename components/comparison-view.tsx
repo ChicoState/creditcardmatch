@@ -9,6 +9,7 @@ import type {
 import styles from './comparison.module.css';
 import { useComparison } from './comparison-provider';
 import { ApplyLink } from './apply-link';
+import { CardArtwork } from './card-artwork';
 
 function money(value: number | null): string {
   return value === null
@@ -227,6 +228,7 @@ export function ComparisonView({ cards }: { cards: ComparisonCard[] }) {
                         </button>
                       </div>
                       <h2>{card.cardName}</h2>
+                      <CardArtwork slug={card.slug} cardName={card.cardName} />
                       {!card.isVerified && (
                         <span className="unverified-label">Unverified</span>
                       )}

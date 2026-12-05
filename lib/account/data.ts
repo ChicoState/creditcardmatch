@@ -35,25 +35,17 @@ export async function getAccountDashboardData(): Promise<AccountDashboardData> {
   const user = await getAuthenticatedUser();
   const auth = await createAuthServerClient();
 
-  const [currentCards, spendResult, savedSurveyResult, catalog] =
-    await Promise.all([
-      getCurrentCardsPageData(user, auth),
-      auth
-        .from('user_category_spend')
-        .select('category_id, monthly_amount')
-        .eq('user_id', user.id),
-      auth
-        .from('user_preferences')
-        .select('survey_answers, survey_saved_at')
-        .eq('user_id', user.id)
-        .maybeSingle(),
-      getCatalogData(),
-    ]);
+  const [currentCards, spendResult, catalog] = await Promise.all([
+    getCurrentCardsPageData(user, auth),
+    auth
+      .from('user_category_spend')
+      .select('category_id, monthly_amount')
+      .eq('user_id', user.id),
+    getCatalogData(),
+  ]);
 
   if (spendResult.error)
     throw new Error('Unable to load your saved spending answers.');
-  if (savedSurveyResult.error)
-    throw new Error('Unable to load your saved survey answers.');
 
   return {
     ...currentCards,
@@ -61,14 +53,6 @@ export async function getAccountDashboardData(): Promise<AccountDashboardData> {
       (spendResult.data ?? []) as SavedSpendRow[],
       catalog.rewardCategories,
     ),
-    savedSurvey:
-      savedSurveyResult.data &&
-      isSurveySubmission(savedSurveyResult.data.survey_answers)
-        ? {
-            answers: savedSurveyResult.data.survey_answers,
-            savedAt: savedSurveyResult.data.survey_saved_at,
-          }
-        : null,
   };
 }
 
@@ -89,17 +73,32 @@ export function mergeAccountSpend(
     }));
 }
 
-export async function getSavedSurveyAnswers(): Promise<SavedSurveyState | null> {
-  const user = await getAuthenticatedUser('/survey');
-  const auth = await createAuthServerClient();
+async function readSavedSurveyAnswers(
+  auth: Awaited<ReturnType<typeof createAuthServerClient>>,
+  userId: string,
+): Promise<SavedSurveyState | null> {
   const { data, error } = await auth
     .from('user_preferences')
     .select('survey_answers, survey_saved_at')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .maybeSingle();
 
-  if (error) throw new Error('Unable to load your saved survey answers.');
+  if (error) {
+    // Saved answers enhance these pages; a failed read must not block access.
+    console.warn(
+      'Saved survey answers unavailable; continuing without preloaded answers.',
+      {
+        code: error.code,
+      },
+    );
+    return null;
+  }
   return savedSurveyState(data);
+}
+
+export async function getSavedSurveyAnswers(): Promise<SavedSurveyState | null> {
+  const user = await getAuthenticatedUser('/survey');
+  return readSavedSurveyAnswers(await createAuthServerClient(), user.id);
 }
 
 export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyState | null> {
@@ -107,13 +106,7 @@ export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyState 
   const { data } = await auth.auth.getUser();
   if (!data.user) return null;
 
-  const { data: saved, error } = await auth
-    .from('user_preferences')
-    .select('survey_answers, survey_saved_at')
-    .eq('user_id', data.user.id)
-    .maybeSingle();
-  if (error) throw new Error('Unable to load your saved survey answers.');
-  return savedSurveyState(saved);
+  return readSavedSurveyAnswers(auth, data.user.id);
 }
 
 export async function getCurrentCardIds(): Promise<number[]> {
@@ -144,7 +137,7 @@ export async function getCurrentCardIds(): Promise<number[]> {
 export async function getCurrentCardsPageData(
   user?: Awaited<ReturnType<typeof getAuthenticatedUser>>,
   auth?: Awaited<ReturnType<typeof createAuthServerClient>>,
-): Promise<Omit<AccountDashboardData, 'spend' | 'savedSurvey'>> {
+): Promise<Omit<AccountDashboardData, 'spend'>> {
   const authenticatedUser =
     user ?? (await getAuthenticatedUser('/account/current-cards'));
   const client = auth ?? (await createAuthServerClient());

@@ -5,6 +5,7 @@ import type { CatalogCard } from '../lib/catalog/types';
 import { ApplyLink } from './apply-link';
 import { BookmarkButton } from './bookmark-button';
 import { CompareButton } from './comparison-cart';
+import { CardArtwork } from './card-artwork';
 
 interface CatalogCardProps {
   card: CatalogCard;
@@ -25,9 +26,8 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
-function formatNetwork(network: CatalogCard['network']): string {
+function formatNetwork(network: NonNullable<CatalogCard['network']>): string {
   if (network === 'amex') return 'American Express';
-  if (!network) return 'Card details';
   return `${network[0].toUpperCase()}${network.slice(1)}`;
 }
 
@@ -51,16 +51,6 @@ export function CatalogCardView({
         className="catalog-card-anchor"
         aria-hidden="true"
       />
-      <div
-        aria-label={`Illustration of ${card.cardName}`}
-        className="card-art"
-        role="img"
-      >
-        <span>{card.issuer}</span>
-        <strong>{card.cardName}</strong>
-        <small>{formatNetwork(card.network)}</small>
-      </div>
-
       <div className="card-heading">
         <div>
           <p className="card-issuer">{card.issuer}</p>
@@ -88,7 +78,15 @@ export function CatalogCardView({
         </div>
       </div>
 
+      <CardArtwork slug={card.slug} cardName={card.cardName} />
+
       <dl className="card-details">
+        {card.network && (
+          <div>
+            <dt>Network</dt>
+            <dd>{formatNetwork(card.network)}</dd>
+          </div>
+        )}
         <div>
           <dt>Annual fee</dt>
           <dd>
