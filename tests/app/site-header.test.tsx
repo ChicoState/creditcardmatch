@@ -116,6 +116,31 @@ describe('SiteHeader', () => {
     expect(menu.querySelector('.account-avatar')).toBeInTheDocument();
   });
 
+  it('closes the account menu when clicking outside and lets it reopen', () => {
+    const onOutsideClick = vi.fn();
+    render(
+      <>
+        <SiteHeader username="alex" />
+        <button onClick={onOutsideClick}>Outside the menu</button>
+      </>,
+    );
+
+    const menuButton = screen.getByText('Open account menu');
+    fireEvent.click(menuButton);
+    const menu = screen.getByRole('group', { name: 'Account menu' });
+    fireEvent.click(within(menu).getByText('alex'));
+    expect(menu).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outside the menu' }));
+    expect(menu).not.toBeVisible();
+    expect(onOutsideClick).toHaveBeenCalledOnce();
+
+    fireEvent.click(menuButton);
+    expect(menu).toBeVisible();
+    fireEvent.click(menuButton);
+    expect(menu).not.toBeVisible();
+  });
+
   it('links to the independent current cards page without putting a message in the menu', () => {
     render(<SiteHeader username="alex" />);
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 
 import { logoutAction } from '../lib/auth/actions';
 import { ComparisonLink } from './comparison-cart';
@@ -55,6 +56,29 @@ export function SiteHeader({
   isAdmin = false,
 }: SiteHeaderProps) {
   const pathname = usePathname();
+  const accountMenuRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function closeAccountMenuOnOutsideClick(event: MouseEvent) {
+      const accountMenu = accountMenuRef.current;
+      if (
+        accountMenu?.open &&
+        event.target instanceof Node &&
+        !accountMenu.contains(event.target)
+      ) {
+        accountMenu.open = false;
+      }
+    }
+
+    document.addEventListener('click', closeAccountMenuOnOutsideClick, true);
+    return () => {
+      document.removeEventListener(
+        'click',
+        closeAccountMenuOnOutsideClick,
+        true,
+      );
+    };
+  }, []);
 
   return (
     <header className="site-header">
@@ -79,7 +103,7 @@ export function SiteHeader({
         </nav>
         <div className="account-nav">
           {username ? (
-            <details className="account-menu">
+            <details className="account-menu" ref={accountMenuRef}>
               <summary aria-label="Open account menu">
                 <AccountAvatar username={username} avatarUrl={avatarUrl} />
                 <span className="account-menu-label">Open account menu</span>
