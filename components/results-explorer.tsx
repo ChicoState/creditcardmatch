@@ -36,7 +36,7 @@ interface ResultsExplorerProps {
   mode?: ResultsMode;
   missingFilterSlugs?: string[];
   bookmarkedCardIds?: number[];
-  currentCardIds?: number[];
+  currentCardIds?: number[] | null;
   isAuthenticated?: boolean;
   savedSurveyAnswers?: SurveySubmission | null;
   savedNotice?: boolean;
@@ -65,7 +65,7 @@ export function ResultsExplorer({
   mode = 'browse',
   missingFilterSlugs = [],
   bookmarkedCardIds = [],
-  currentCardIds = [],
+  currentCardIds = null,
   isAuthenticated = false,
   savedSurveyAnswers = null,
   savedNotice = false,
@@ -73,6 +73,7 @@ export function ResultsExplorer({
   const router = useRouter();
   const surveyMode = mode === 'survey' || mode === 'saved';
   const [searchTerm, setSearchTerm] = useState('');
+  const [showCurrentCards, setShowCurrentCards] = useState(false);
   const storedSurveyAnswers = useSyncExternalStore(
     subscribeToSurveyStorage,
     getBrowserSurveyStorageValue,
@@ -158,14 +159,16 @@ export function ResultsExplorer({
       surveyAnswers,
     });
   }, [activeFilters, categoryMatchedCards, searchedCards, surveyAnswers]);
-  const displayedCards = useMemo(() => {
-    if (!surveyMode || currentCardIds.length === 0) return rankedCards;
-
-    const currentCardIdSet = new Set(currentCardIds);
-    return rankedCards.filter((card) => !currentCardIdSet.has(card.cardId));
-  }, [currentCardIds, rankedCards, surveyMode]);
-  const allRecommendationsAreCurrentCards =
-    surveyMode && rankedCards.length > 0 && displayedCards.length === 0;
+  const currentCardIdSet = useMemo(
+    () => (isAuthenticated && currentCardIds ? new Set(currentCardIds) : null),
+    [currentCardIds, isAuthenticated],
+  );
+  const displayedCards =
+    !showCurrentCards && currentCardIdSet?.size
+      ? rankedCards.filter((card) => !currentCardIdSet.has(card.cardId))
+      : rankedCards;
+  const allMatchesAreCurrentCards =
+    rankedCards.length > 0 && displayedCards.length === 0;
 
   function navigateToFilters(nextFilters: string[]) {
     router.push(buildResultsHref(nextFilters, mode), { scroll: false });
@@ -304,6 +307,16 @@ export function ResultsExplorer({
             value={searchTerm}
           />
         </label>
+        {currentCardIdSet && (
+          <button
+            aria-pressed={showCurrentCards}
+            className="secondary-action results-ownership-toggle"
+            onClick={() => setShowCurrentCards((show) => !show)}
+            type="button"
+          >
+            Show Current Cards
+          </button>
+        )}
       </div>
 
       <p aria-live="polite" className="result-count">
@@ -314,21 +327,23 @@ export function ResultsExplorer({
       {displayedCards.length === 0 ? (
         <section className="empty-state" role="status">
           <p className="eyebrow">
-            {allRecommendationsAreCurrentCards
-              ? 'No new recommendations'
+            {allMatchesAreCurrentCards
+              ? 'Owned matches hidden'
               : 'No matches yet'}
           </p>
           <h2>
-            {allRecommendationsAreCurrentCards
-              ? 'No new cards to recommend yet'
+            {allMatchesAreCurrentCards
+              ? surveyMode
+                ? 'No new cards to recommend yet'
+                : 'All matching cards are owned'
               : surveyMode
                 ? 'No cards match all of these choices yet'
                 : 'Try removing a filter or changing your search.'}
           </h2>
-          {allRecommendationsAreCurrentCards ? (
+          {allMatchesAreCurrentCards ? (
             <p>
-              All matching cards are already in your current cards. Manage your
-              current cards to update which recommendations appear.{' '}
+              All matching cards are already in your Current Cards list. Turn on
+              Show Current Cards to see them.{' '}
               <Link className="text-link" href="/account/current-cards">
                 Manage your current cards
               </Link>
@@ -364,6 +379,7 @@ export function ResultsExplorer({
                 isAuthenticated={isAuthenticated}
                 key={card.cardId}
                 matchedLabels={matchedLabels}
+                isOwned={currentCardIdSet?.has(card.cardId)}
                 showingBroaderOptions={showingBroaderOptions}
                 surveyMode={surveyMode}
               />
