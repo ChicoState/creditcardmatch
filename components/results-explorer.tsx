@@ -40,7 +40,7 @@ interface ResultsExplorerProps {
   mode?: ResultsMode;
   missingFilterSlugs?: string[];
   bookmarkedCardIds?: number[];
-  currentCardIds?: number[];
+  currentCardIds?: number[] | null;
   includeCurrentCards?: boolean;
   isAuthenticated?: boolean;
   savedSurveyAnswers?: SurveySubmission | null;
@@ -70,7 +70,7 @@ export function ResultsExplorer({
   mode = 'browse',
   missingFilterSlugs = [],
   bookmarkedCardIds = [],
-  currentCardIds = [],
+  currentCardIds = null,
   includeCurrentCards = false,
   isAuthenticated = false,
   savedSurveyAnswers = null,
@@ -113,16 +113,13 @@ export function ResultsExplorer({
     [filters],
   );
   const { annualFeeFallbackCards, searchedCards } = useMemo(() => {
-    const catalogCards = surveyMode
-      ? cards
-      : filterCurrentCards(cards, currentCardIds, includeCurrentCards);
-    const filteredCards = filterCards(catalogCards, activeFilters);
+    const filteredCards = filterCards(cards, activeFilters);
     const annualFeeFallback =
       surveyMode &&
       activeFilters.includes('no-annual-fee') &&
       filteredCards.length === 0
         ? filterCards(
-            catalogCards,
+            cards,
             activeFilters.filter(
               (filterSlug) => filterSlug !== 'no-annual-fee',
             ),
@@ -135,14 +132,7 @@ export function ResultsExplorer({
       annualFeeFallbackCards: annualFeeFallback,
       searchedCards: searchCards(cardsToSearch, searchTerm),
     };
-  }, [
-    activeFilters,
-    cards,
-    currentCardIds,
-    includeCurrentCards,
-    searchTerm,
-    surveyMode,
-  ]);
+  }, [activeFilters, cards, searchTerm, surveyMode]);
   const categoryMatchedCards = useMemo(
     () =>
       surveyMode && surveyAnswers
@@ -174,14 +164,17 @@ export function ResultsExplorer({
       surveyAnswers,
     });
   }, [activeFilters, categoryMatchedCards, searchedCards, surveyAnswers]);
-  const displayedCards = useMemo(() => {
-    if (!surveyMode || currentCardIds.length === 0) return rankedCards;
-
-    const currentCardIdSet = new Set(currentCardIds);
-    return rankedCards.filter((card) => !currentCardIdSet.has(card.cardId));
-  }, [currentCardIds, rankedCards, surveyMode]);
-  const allRecommendationsAreCurrentCards =
-    surveyMode && rankedCards.length > 0 && displayedCards.length === 0;
+  const currentCardIdSet = useMemo(
+    () => (isAuthenticated && currentCardIds ? new Set(currentCardIds) : null),
+    [currentCardIds, isAuthenticated],
+  );
+  const displayedCards = filterCurrentCards(
+    rankedCards,
+    currentCardIdSet,
+    includeCurrentCards,
+  );
+  const allMatchesAreCurrentCards =
+    rankedCards.length > 0 && displayedCards.length === 0;
 
   function navigateToFilters(nextFilters: string[]) {
     router.push(buildResultsHref(nextFilters, mode, includeCurrentCards), {
@@ -189,10 +182,12 @@ export function ResultsExplorer({
     });
   }
 
-  function navigateToCurrentCardSetting(include: boolean) {
-    router.push(buildResultsHref(activeFilters, mode, include), {
-      scroll: false,
-    });
+  function toggleCurrentCards() {
+    const href = buildResultsHref(activeFilters, mode, !includeCurrentCards);
+    const savedQuery = savedNotice
+      ? `${href.includes('?') ? '&' : '?'}saved=1`
+      : '';
+    router.push(href + savedQuery, { scroll: false });
   }
 
   function clearSurveyData() {
@@ -225,15 +220,12 @@ export function ResultsExplorer({
       <ResultsFilterControls
         activeFilters={activeFilters}
         filters={filters}
-        includeCurrentCards={includeCurrentCards}
-        isAuthenticated={mode === 'browse' && isAuthenticated}
         onAddFilter={(filterSlug) =>
           navigateToFilters(addFilterSlug(activeFilters, filterSlug))
         }
         onRemoveFilter={(filterSlug) =>
           navigateToFilters(removeFilterSlug(activeFilters, filterSlug))
         }
-        onToggleCurrentCards={navigateToCurrentCardSetting}
       />
 
       {surveyMode && (
@@ -331,6 +323,16 @@ export function ResultsExplorer({
             value={searchTerm}
           />
         </label>
+        {currentCardIdSet && (
+          <button
+            aria-pressed={includeCurrentCards}
+            className="secondary-action results-ownership-toggle"
+            onClick={toggleCurrentCards}
+            type="button"
+          >
+            Show Current Cards
+          </button>
+        )}
       </div>
 
       <p aria-live="polite" className="result-count">
@@ -341,21 +343,23 @@ export function ResultsExplorer({
       {displayedCards.length === 0 ? (
         <section className="empty-state" role="status">
           <p className="eyebrow">
-            {allRecommendationsAreCurrentCards
-              ? 'No new recommendations'
+            {allMatchesAreCurrentCards
+              ? 'Owned matches hidden'
               : 'No matches yet'}
           </p>
           <h2>
-            {allRecommendationsAreCurrentCards
-              ? 'No new cards to recommend yet'
+            {allMatchesAreCurrentCards
+              ? surveyMode
+                ? 'No new cards to recommend yet'
+                : 'All matching cards are owned'
               : surveyMode
                 ? 'No cards match all of these choices yet'
                 : 'Try removing a filter or changing your search.'}
           </h2>
-          {allRecommendationsAreCurrentCards ? (
+          {allMatchesAreCurrentCards ? (
             <p>
-              All matching cards are already in your current cards. Manage your
-              current cards to update which recommendations appear.{' '}
+              All matching cards are already in your Current Cards list. Turn on
+              Show Current Cards to see them.{' '}
               <Link className="text-link" href="/account/current-cards">
                 Manage your current cards
               </Link>
@@ -391,6 +395,7 @@ export function ResultsExplorer({
                 isAuthenticated={isAuthenticated}
                 key={card.cardId}
                 matchedLabels={matchedLabels}
+                isOwned={currentCardIdSet?.has(card.cardId)}
                 showingBroaderOptions={showingBroaderOptions}
                 surveyMode={surveyMode}
               />

@@ -11,6 +11,7 @@ interface CatalogCardProps {
   card: CatalogCard;
   isAuthenticated: boolean;
   initialBookmarked: boolean;
+  isOwned?: boolean;
   matchedLabels?: string[];
   cardMatch?: CardMatch;
   surveyMode?: boolean;
@@ -35,6 +36,7 @@ export function CatalogCardView({
   card,
   isAuthenticated,
   initialBookmarked,
+  isOwned,
   matchedLabels = [],
   cardMatch,
   surveyMode = false,
@@ -63,6 +65,15 @@ export function CatalogCardView({
             initialBookmarked={initialBookmarked}
             isAuthenticated={isAuthenticated}
           />
+          {isOwned !== undefined && (
+            <span
+              className={
+                isOwned ? 'ownership-label is-owned' : 'ownership-label'
+              }
+            >
+              {isOwned ? 'Owned Card' : 'Not Owned'}
+            </span>
+          )}
           {surveyMode && (
             <span
               className={`match-label match-label-${rating

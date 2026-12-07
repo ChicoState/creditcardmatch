@@ -45,7 +45,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
       getCatalogData(),
       getBookmarkedCardIds(),
       getCurrentHeaderAccount(),
-      getCurrentCardIds(),
+      getCurrentCardIds().catch(() => null),
     ]);
   const activeFilters = parseFilterSlugs(filterQuery);
   const savedSurvey = mode === 'saved' ? await getSavedSurveyAnswers() : null;
@@ -91,7 +91,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
         mode={mode}
         missingFilterSlugs={missingFilterSlugs}
         bookmarkedCardIds={bookmarkedCardIds}
-        currentCardIds={currentCardIds}
+        currentCardIds={account ? currentCardIds : null}
         includeCurrentCards={includeCurrentCards}
         isAuthenticated={Boolean(account)}
         savedSurveyAnswers={

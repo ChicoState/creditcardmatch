@@ -305,6 +305,25 @@ export default function LearnPage() {
             </p>
           </details>
           <details>
+            <summary>
+              Can opening a new credit card affect my chances of getting another
+              one?
+            </summary>
+            <p>
+              Yes. Card issuers can have their own approval rules. Under
+              Chase&apos;s reported <strong>5/24 rule</strong>, Chase may
+              decline an application if you&apos;ve opened five or more credit
+              cards in the past 24 months. Cards from other issuers can count,
+              so opening a card elsewhere can affect a future Chase application.
+            </p>
+            <p>
+              <SourceLink href="https://www.nerdwallet.com/travel/learn/chase-5-24-rule-explained">
+                Read NerdWallet&apos;s guide to Chase&apos;s 5/24 rule
+              </SourceLink>
+              .
+            </p>
+          </details>
+          <details>
             <summary>What is a secured credit card?</summary>
             <p>
               A secured card requires a security deposit, which typically

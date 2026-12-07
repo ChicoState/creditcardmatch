@@ -307,13 +307,12 @@ test('hides a recently added current card from survey recommendations', async ({
   await expect(page.getByRole('heading', { name: cardName ?? '' })).toHaveCount(
     0,
   );
-  const includeCurrentCards = page.getByRole('checkbox', {
-    name: 'Include current cards',
+  const includeCurrentCards = page.getByRole('button', {
+    name: 'Show Current Cards',
   });
-  // The checkbox state updates after the results URL changes.
   await includeCurrentCards.click();
   await expect(page).toHaveURL(/\/results\?include-current-cards=1$/);
-  await expect(includeCurrentCards).toBeChecked();
+  await expect(includeCurrentCards).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page.getByRole('heading', { name: cardName ?? '' }),
   ).toBeVisible();

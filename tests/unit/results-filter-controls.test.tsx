@@ -66,27 +66,4 @@ describe('ResultsFilterControls', () => {
 
     expect(onAddFilter).toHaveBeenCalledWith('no-annual-fee');
   });
-
-  it('reports when a signed-in user opts into current cards', async () => {
-    const user = userEvent.setup();
-    const onToggleCurrentCards = vi.fn();
-
-    render(
-      <ResultsFilterControls
-        activeFilters={[]}
-        filters={filters}
-        includeCurrentCards={false}
-        isAuthenticated
-        onAddFilter={vi.fn()}
-        onRemoveFilter={vi.fn()}
-        onToggleCurrentCards={onToggleCurrentCards}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Include current cards' }),
-    );
-
-    expect(onToggleCurrentCards).toHaveBeenCalledWith(true);
-  });
 });

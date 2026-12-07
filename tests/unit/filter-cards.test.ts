@@ -8,12 +8,14 @@ describe('current-card catalog filtering', () => {
   const cards = selectVisibleCatalogCards(catalogFixture);
 
   it('hides current cards by default', () => {
-    expect(filterCurrentCards(cards, [cards[0].cardId], false)).toEqual([
-      cards[1],
-    ]);
+    expect(
+      filterCurrentCards(cards, new Set([cards[0].cardId]), false),
+    ).toEqual([cards[1]]);
   });
 
   it('includes current cards when explicitly enabled', () => {
-    expect(filterCurrentCards(cards, [cards[0].cardId], true)).toEqual(cards);
+    expect(filterCurrentCards(cards, new Set([cards[0].cardId]), true)).toEqual(
+      cards,
+    );
   });
 });

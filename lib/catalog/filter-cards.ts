@@ -2,13 +2,12 @@ import type { CatalogCard } from './types';
 
 export function filterCurrentCards(
   cards: CatalogCard[],
-  currentCardIds: number[],
+  currentCardIds: ReadonlySet<number> | null,
   includeCurrentCards: boolean,
 ): CatalogCard[] {
-  if (includeCurrentCards || currentCardIds.length === 0) return cards;
+  if (includeCurrentCards || !currentCardIds?.size) return cards;
 
-  const currentCardIdSet = new Set(currentCardIds);
-  return cards.filter((card) => !currentCardIdSet.has(card.cardId));
+  return cards.filter((card) => !currentCardIds.has(card.cardId));
 }
 
 export function filterCards(

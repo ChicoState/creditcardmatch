@@ -2,40 +2,41 @@
 
 ## Objective
 
-Keep personalized recommendations useful for signed-in users by excluding
-cards already listed in their private Current Cards roster. This applies to
-fresh survey results and recommendations regenerated from saved survey answers.
+Help signed-in users find new cards by default and compare existing cards with
+other matches when needed. This applies to catalog browsing, fresh survey
+results, and recommendations regenerated from saved survey answers.
 
 ## Behavior
 
-- Read exclusions from the authenticated user's `user_card_roster` rows.
-- Apply the exclusion only to `mode=survey` and `mode=saved` results.
-- Leave ordinary catalog browsing and manually selected filters unchanged.
-- Silently remove owned cards when other recommendations remain.
-- When every otherwise-matching recommendation is already owned, explain why
-  no cards are shown and link to `/account/current-cards`.
-- Continue using fresh catalog matching; do not read or write the reserved
-  `recommendations` table.
+- Read ownership from the authenticated user's `user_card_roster` rows.
+- Start with **Show Current Cards** off. Turning it on includes owned cards that
+  match the current search and filters, in their existing rank order.
+- Label visible results **Owned Card** or **Not Owned** beside the bookmark
+  control when ownership is known.
+- When every otherwise-matching card is owned and hidden, explain how to show
+  the matches and link to `/account/current-cards`.
+- Continue using fresh catalog matching.
 
 ## Security and data boundaries
 
 - Derive the user ID from the server-side Supabase session.
 - Query only the current user's `user_card_roster.card_id` values.
 - Never accept a user ID or roster list from the browser.
-- Anonymous users receive the existing recommendation behavior.
+- Anonymous users and users whose ownership data is unavailable can browse the
+  results without ownership controls or labels.
 
 ## Success criteria
 
-- A rostered card does not appear in fresh survey recommendations.
-- A rostered card does not appear in saved-survey recommendations.
-- A non-rostered recommendation remains visible without an explanatory notice.
+- A matching rostered card appears with **Owned Card** only when the toggle is
+  on. Other matching cards show **Not Owned** in either state.
 - If all candidates are rostered, the empty state explains the exclusion and
-  links to Current Cards.
-- Existing browse, ranking, fallback, bookmark, and comparison behavior stays
-  unchanged.
+  points to the toggle and the Current Cards page.
+- Bookmarks and ownership are independent. Results reflect roster changes when
+  the user returns from Current Cards.
 
 ## Verification
 
-- Vitest covers roster lookup, partial exclusion, and the all-owned state.
-- Playwright covers adding a Current Card and viewing survey recommendations.
+- Vitest covers roster lookup, all results modes, and the all-owned state.
+- Playwright covers adding and removing a Current Card and using the toggle in
+  catalog and survey results.
 - Run `npm run verify`, `npm run build`, and applicable browser tests.

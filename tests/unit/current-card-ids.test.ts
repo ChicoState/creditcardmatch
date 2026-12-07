@@ -19,13 +19,13 @@ describe('getCurrentCardIds', () => {
     createAuthServerClient.mockResolvedValue(authClient);
   });
 
-  it('returns no IDs for an anonymous visitor', async () => {
+  it('returns null for an anonymous visitor', async () => {
     authClient.auth.getUser.mockResolvedValue({
       data: { user: null },
       error: null,
     });
 
-    await expect(getCurrentCardIds()).resolves.toEqual([]);
+    await expect(getCurrentCardIds()).resolves.toBeNull();
     expect(authClient.from).not.toHaveBeenCalled();
   });
 
