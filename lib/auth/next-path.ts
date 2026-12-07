@@ -1,11 +1,12 @@
 const FALLBACK_PATH = '/results';
 
 export function safeNextPath(
-  candidate: string | null | undefined,
+  candidate: unknown,
   fallback = FALLBACK_PATH,
 ): string {
   if (
-    !candidate?.startsWith('/') ||
+    typeof candidate !== 'string' ||
+    !candidate.startsWith('/') ||
     candidate.startsWith('//') ||
     candidate.startsWith('/\\') ||
     candidate.includes('\\')
@@ -16,9 +17,17 @@ export function safeNextPath(
   try {
     const base = new URL('https://credit-card-match.local');
     const resolved = new URL(candidate, base);
-    return resolved.origin === base.origin
-      ? `${resolved.pathname}${resolved.search}${resolved.hash}`
-      : fallback;
+    const path = `${resolved.pathname}${resolved.search}${resolved.hash}`;
+    if (
+      resolved.origin !== base.origin ||
+      !path.startsWith('/') ||
+      path.startsWith('//') ||
+      path.startsWith('/\\') ||
+      /\p{Cc}/u.test(path)
+    ) {
+      return fallback;
+    }
+    return path;
   } catch {
     return fallback;
   }
