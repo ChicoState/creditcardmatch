@@ -34,7 +34,7 @@ test('toggles ownership across catalog and survey results', async ({
     page.getByText('Selected spending categories influenced this ranking.'),
   ).toBeAttached();
 
-  const toggle = page.getByRole('button', { name: 'Show Current Cards' });
+  const toggle = page.getByRole('button', { name: 'Show Owned Cards' });
   const cards = page.locator('article.result-card');
   const cardName = await cards
     .first()
@@ -53,6 +53,16 @@ test('toggles ownership across catalog and survey results', async ({
     exact: true,
   });
   await expect(bookmark).toBeEnabled();
+  await expect(
+    page.getByText('Card bookmarked', { exact: true }),
+  ).toBeVisible();
+  const bookmarksLink = page.getByRole('link', {
+    name: 'View bookmarks',
+    exact: true,
+  });
+  await expect(bookmarksLink).toHaveAttribute('href', '/bookmarks');
+  await page.getByRole('button', { name: 'Dismiss card confirmation' }).click();
+  await expect(bookmarksLink).toHaveCount(0);
   await expect(target.getByText('Not Owned', { exact: true })).toBeVisible();
 
   const catalogLink = page.getByRole('link', {
@@ -61,14 +71,22 @@ test('toggles ownership across catalog and survey results', async ({
   });
   await catalogLink.click();
   await expect(target).toBeVisible();
-  await page.goto('/account/current-cards');
-  await page.getByRole('button', { name: 'Browse card catalog' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Card catalog' });
-  await dialog.getByPlaceholder('Search cards').fill(cardName);
-  await dialog
-    .getByRole('button', { name: `${cardName}, not selected`, exact: true })
+  await target
+    .getByRole('button', {
+      name: `Not Owned: add ${cardName} to Owned Cards`,
+      exact: true,
+    })
+    .press('Space');
+  await expect(target).toHaveCount(0);
+  await expect(
+    page.getByText('Added to owned cards', { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('link', { name: 'View owned cards', exact: true })
     .click();
-  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Owned Cards' }),
+  ).toBeVisible();
   const roster = page.getByRole('region', { name: 'Cards you have' });
   const rosterCard = roster.getByRole('listitem').filter({
     has: page.getByRole('heading', { name: cardName, exact: true }),
@@ -102,14 +120,18 @@ test('toggles ownership across catalog and survey results', async ({
     await expect(target).toHaveCount(0);
   }
 
+  await catalogLink.click();
+  await toggle.click();
+  await target
+    .getByRole('button', {
+      name: `Owned Card: remove ${cardName} from Owned Cards`,
+    })
+    .click();
+  await expect(target.getByText('Not Owned', { exact: true })).toBeVisible();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+
   await page.goto('/account/current-cards');
-  const removal = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === '/account/current-cards' &&
-      response.request().method() === 'POST',
-  );
-  await rosterCard.getByRole('button', { name: 'Remove', exact: true }).click();
-  expect((await removal).ok()).toBe(true);
+  await expect(rosterCard).toHaveCount(0);
   await catalogLink.click();
   await expect(target.getByText('Not Owned', { exact: true })).toBeVisible();
 

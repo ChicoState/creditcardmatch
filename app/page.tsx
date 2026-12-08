@@ -5,69 +5,62 @@ export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   return (
-    <main className="page-shell">
+    <main className={`page-shell ${styles.landingPage}`}>
       <section className={styles.landingHero} aria-labelledby="landing-heading">
         <h1 className={styles.landingHeading}>
           Find the card that&apos;s right for you!
         </h1>
         <div className={styles.landingChoices}>
           <section className={styles.landingColumn}>
-            <h2>Popular Categories:</h2>
+            <h2>Popular Categories</h2>
             <div className={styles.popularCategoryButtons}>
               <Link
-                className="secondary-action"
+                className="primary-action"
                 href="/results?filters=popular-cards"
               >
-                📈 Popular cards
+                Popular cards
               </Link>
               <Link
-                className="secondary-action"
+                className="primary-action"
                 href="/results?filters=travel-focus"
               >
-                ✈️ Travel cards
+                Travel cards
               </Link>
               <Link
-                className="secondary-action"
+                className="primary-action"
                 href="/results?filters=gas-focus"
               >
-                ⛽ Gas cards
+                Gas cards
               </Link>
-              <Link
-                className="secondary-action"
-                href="/results?filters=dining-food-focus"
-              >
-                🍽️ Dining &amp; food cards
-              </Link>
-              <Link
-                className="secondary-action"
-                href="/results?filters=cashback"
-              >
-                💰 Cashback cards
+              <Link className="primary-action" href="/results?filters=cashback">
+                Cashback cards
               </Link>
             </div>
           </section>
 
           <section className={styles.landingColumn}>
-            <h2>Take our survey for personalized recommendations:</h2>
+            <h2>Want personalized recommendations?</h2>
             <Link className="primary-action" href="/survey">
-              SURVEY
+              Survey
             </Link>
           </section>
 
           <section className={styles.landingColumn}>
-            <h2>View All Cards</h2>
+            <h2>Browse our entire card catalog!</h2>
             <Link className="primary-action" href="/results">
-              SEE CARD CATALOG
+              See card catalog
             </Link>
           </section>
         </div>
 
-        <Link className={styles.learnLink} href="/learn">
-          Credit Card FAQ
-        </Link>
-        <Link className={styles.learnLink} href="/legal">
-          Legal
-        </Link>
+        <div className={styles.landingLinks}>
+          <Link className="text-link" href="/learn">
+            Credit Card FAQ
+          </Link>
+          <Link className="text-link" href="/legal">
+            Legal
+          </Link>
+        </div>
       </section>
     </main>
   );

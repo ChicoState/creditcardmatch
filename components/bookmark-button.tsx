@@ -10,6 +10,7 @@ interface BookmarkButtonProps {
   cardName: string;
   initialBookmarked: boolean;
   isAuthenticated: boolean;
+  onBookmarkChange?: (bookmarked: boolean) => void;
 }
 
 export function BookmarkButton({
@@ -17,6 +18,7 @@ export function BookmarkButton({
   cardName,
   initialBookmarked,
   isAuthenticated,
+  onBookmarkChange,
 }: BookmarkButtonProps) {
   const router = useRouter();
   const [bookmarked, setBookmarked] = useState(initialBookmarked);
@@ -39,7 +41,10 @@ export function BookmarkButton({
     startTransition(async () => {
       try {
         const result = await toggleBookmark(cardId, nextBookmarked);
-        if (result.ok) return;
+        if (result.ok) {
+          onBookmarkChange?.(nextBookmarked);
+          return;
+        }
         setBookmarked(!nextBookmarked);
         setError(result.error ?? 'We could not update that bookmark.');
       } catch {
@@ -60,10 +65,10 @@ export function BookmarkButton({
         type="button"
       >
         <span aria-hidden="true">{bookmarked ? '★' : '☆'}</span>
-        <span>{bookmarked ? 'Saved' : 'Save'}</span>
+        <span>{bookmarked ? 'Bookmarked' : 'Bookmark'}</span>
       </button>
       {error ? (
-        <p className="bookmark-error" role="status">
+        <p className="card-action-error" role="status">
           {error}
         </p>
       ) : null}

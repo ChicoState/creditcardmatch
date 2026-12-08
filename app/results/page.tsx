@@ -69,8 +69,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
   return (
     <main className="page-shell results-page">
       <header className="page-intro results-intro">
-        <p className="eyebrow">Your current shortlist</p>
-        <h1>Our Recommendations</h1>
+        <h1>{mode === 'browse' ? 'Card Catalog' : 'Our Recommendations'}</h1>
         <p>
           All active filters combine with AND. Search narrows the matching cards
           further.
@@ -99,6 +98,13 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
         }
         savedNotice={savedQuery === '1'}
       />
+      {mode === 'browse' && (
+        <p className="catalog-request-link">
+          <Link className="text-link" href="/account/card-requests">
+            Missing a card? Suggest one for our catalog.
+          </Link>
+        </p>
+      )}
     </main>
   );
 }

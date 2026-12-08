@@ -36,12 +36,12 @@ describe('HomePage', () => {
       'href',
       '/results?filters=gas-focus',
     );
-    expect(screen.getByRole('link', { name: 'SURVEY' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Survey' })).toHaveAttribute(
       'href',
       '/survey',
     );
     expect(
-      screen.getByRole('link', { name: 'SEE CARD CATALOG' }),
+      screen.getByRole('link', { name: 'See card catalog' }),
     ).toHaveAttribute('href', '/results');
   });
 

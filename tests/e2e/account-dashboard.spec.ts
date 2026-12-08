@@ -16,7 +16,7 @@ test('a signed-in user can open rewards without saved survey answers', async ({
   const response = await page.goto('/account/dashboard');
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole('heading', { name: 'Make every card count.' }),
+    page.getByRole('heading', { name: 'Rewards dashboard' }),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Estimated annual rewards earned' }),
@@ -29,7 +29,7 @@ test('a signed-in user can open rewards without saved survey answers', async ({
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Make every card count.' }),
+    page.getByRole('heading', { name: 'Rewards dashboard' }),
   ).toBeVisible();
   expect(runtimeErrors).toEqual([]);
 });

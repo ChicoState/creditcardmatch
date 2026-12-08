@@ -80,7 +80,7 @@ test('compared cards expose their issuer Apply links', async ({ page }) => {
   const card = page
     .locator('article.result-card')
     .filter({
-      has: page.locator('a.apply-link'),
+      has: page.locator('.card-issuer a'),
     })
     .first();
   await expect(card).toBeVisible();

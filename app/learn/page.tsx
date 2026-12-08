@@ -19,7 +19,6 @@ export default function LearnPage() {
   return (
     <main className="page-shell learn-page">
       <header className="page-intro learn-intro">
-        <p className="eyebrow">Before you apply</p>
         <h1>Credit card basics</h1>
         <p>
           A plain-English guide to common credit-card tradeoffs, terms, and
@@ -30,7 +29,6 @@ export default function LearnPage() {
 
       <section aria-labelledby="tradeoffs-heading" className="learn-section">
         <div className="section-heading">
-          <p className="eyebrow">At a glance</p>
           <h2 id="tradeoffs-heading">Pros and cons of credit cards</h2>
         </div>
         <div className="table-scroll">
@@ -107,7 +105,6 @@ export default function LearnPage() {
 
       <section aria-labelledby="terms-heading" className="learn-section">
         <div className="section-heading">
-          <p className="eyebrow">Know the language</p>
           <h2 id="terms-heading">Common credit card terms</h2>
         </div>
         <dl className="terms-list">
@@ -227,7 +224,6 @@ export default function LearnPage() {
 
       <section aria-labelledby="questions-heading" className="learn-section">
         <div className="section-heading">
-          <p className="eyebrow">FAQ</p>
           <h2 id="questions-heading">Common credit card questions</h2>
         </div>
         <div className="faq-list">

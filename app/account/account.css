@@ -1,5 +1,12 @@
 .account-page {
-  max-width: 44rem;
+  max-width: 54rem;
+}
+
+.account-page > h1,
+.dashboard-page > h1,
+.dashboard-page > .account-intro {
+  margin-inline: auto;
+  text-align: center;
 }
 
 .account-intro,
@@ -12,7 +19,7 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-medium);
-  padding: 0 1.5rem;
+  padding: 0 clamp(1rem, 3vw, 1.5rem);
 }
 
 .saved-survey-section {
@@ -36,7 +43,39 @@
 }
 
 .account-section {
-  padding: 1.5rem 0;
+  max-width: none;
+  gap: 0.625rem;
+  padding: 1.25rem 0;
+}
+
+.account-details .account-section > :is(h2, p, img, button),
+.account-photo--empty {
+  margin: 0;
+}
+
+.account-details .account-section > button {
+  justify-self: start;
+}
+
+@media (min-width: 40rem) {
+  .account-details .account-section {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1.5rem;
+  }
+
+  .account-details .account-section > * {
+    grid-column: 1;
+  }
+
+  .account-details .account-section > button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .account-details .account-editor {
+    grid-column: 1 / -1;
+  }
 }
 
 .saved-survey-section.account-section {
@@ -64,8 +103,8 @@
 .account-photo {
   border-radius: 50%;
   display: block;
-  height: 7rem;
-  width: 7rem;
+  height: 4.5rem;
+  width: 4.5rem;
   object-fit: cover;
   margin-bottom: 1rem;
 }
@@ -88,7 +127,7 @@
 
 .account-editor input {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-small);
   min-height: 3rem;
   min-width: 0;
@@ -142,7 +181,6 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-medium);
-  box-shadow: var(--shadow);
   padding: clamp(1rem, 3vw, 2rem);
 }
 
@@ -253,7 +291,7 @@
 }
 
 .dashboard-panel__note,
-.dashboard-table__detail,
+.dashboard-category__detail,
 .dashboard-summary__detail,
 .recommendation-list span {
   color: var(--muted-ink);
@@ -262,53 +300,47 @@
   line-height: 1.4;
 }
 
-.dashboard-table-wrap {
-  overflow-x: auto;
+.dashboard-categories {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.dashboard-table {
-  border-collapse: collapse;
-  min-width: 46rem;
-  width: 100%;
-}
-
-.dashboard-table th,
-.dashboard-table td {
-  border-top: 1px solid var(--line);
-  padding: 1rem 0.75rem;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.dashboard-table thead th {
-  border-top: 0;
-  color: var(--muted-ink);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.dashboard-table tbody th {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.05rem;
-}
-
-.dashboard-table td strong {
-  display: block;
-}
-
-.spend-editor {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.spend-editor input {
-  border: 1px solid var(--accent);
+.dashboard-category {
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
   border-radius: var(--radius-small);
-  min-width: 7rem;
-  padding: 0.5rem;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 1rem;
+}
+
+.dashboard-category h3 {
+  color: var(--accent-dark);
+  font-size: 1.0625rem;
+  margin-bottom: 0.625rem;
+}
+
+.dashboard-category dl {
+  background: var(--panel);
+  border-radius: var(--radius-small);
+  display: grid;
+  gap: 0.75rem;
+  line-height: 1.4;
+  margin: 0;
+  padding: 0.875rem;
+}
+
+.dashboard-category dt {
+  color: var(--muted-ink);
+  font-size: 0.875rem;
+}
+
+.dashboard-category dd {
+  margin: 0;
 }
 
 .dashboard-empty-state {
@@ -327,15 +359,8 @@
 }
 
 .dashboard-summary {
-  background: var(--accent-dark);
-  color: white;
-}
-
-.dashboard-summary .eyebrow,
-.dashboard-summary .dashboard-panel__note,
-.dashboard-summary__label,
-.dashboard-summary__detail {
-  color: #d9eee5;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
 }
 
 .dashboard-summary h2 {
@@ -343,14 +368,13 @@
 }
 
 .dashboard-summary__total {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-size: clamp(2rem, 5vw, 3rem);
   letter-spacing: -0.05em;
   margin: 1rem 0 0;
 }
 
 .dashboard-summary__grid {
-  border-top: 1px solid rgb(255 255 255 / 25%);
+  border-top: 1px solid var(--line);
   display: grid;
   gap: 1rem;
   grid-template-columns: repeat(3, 1fr);
@@ -370,18 +394,20 @@
 .recommendation-list {
   display: grid;
   gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .recommendation-list li {
-  align-items: center;
-  border-top: 1px solid var(--line);
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  padding-top: 0.75rem;
+  align-content: start;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem;
 }
 
 .recommendation-list li > div {
@@ -403,11 +429,6 @@
   }
 
   .dashboard-category-editor__item {
-    align-items: start;
-    flex-direction: column;
-  }
-
-  .recommendation-list li {
     align-items: start;
     flex-direction: column;
   }

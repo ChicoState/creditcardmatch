@@ -106,7 +106,7 @@ export function SiteHeader({
             <details className="account-menu" ref={accountMenuRef}>
               <summary aria-label="Open account menu">
                 <AccountAvatar username={username} avatarUrl={avatarUrl} />
-                <span className="account-menu-label">Open account menu</span>
+                <span className="visually-hidden">Open account menu</span>
               </summary>
               <div
                 className="account-menu-panel"
@@ -139,7 +139,7 @@ export function SiteHeader({
                     pathname === '/account/current-cards' ? 'page' : undefined
                   }
                 >
-                  Current Cards
+                  Owned Cards
                 </Link>
                 <Link
                   href="/bookmarks"

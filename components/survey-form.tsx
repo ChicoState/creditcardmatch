@@ -318,7 +318,7 @@ export function SurveyForm({
         ) : null}
         <div className="survey-submit-actions">
           <button
-            className="primary-action survey-submit"
+            className="primary-action"
             disabled={saving}
             onClick={(event) => {
               event.preventDefault();
@@ -328,11 +328,7 @@ export function SurveyForm({
           >
             {saving ? 'SAVING…' : 'SAVE ANSWERS'}
           </button>
-          <button
-            className="secondary-action survey-submit"
-            disabled={saving}
-            type="submit"
-          >
+          <button className="secondary-action" disabled={saving} type="submit">
             SEE MY MATCHES
           </button>
         </div>
@@ -435,9 +431,7 @@ export function SurveyForm({
           >
             Previous question
           </button>
-        ) : (
-          <span />
-        )}
+        ) : null}
         <button
           className="primary-action"
           disabled={!isStepComplete(step, values)}

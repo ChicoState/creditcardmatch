@@ -12,10 +12,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next } = await searchParams;
 
   return (
-    <main className="page-shell narrow-page">
-      <section className="auth-page">
-        <p className="eyebrow">Account</p>
-        <h1>Login</h1>
+    <main className="page-shell auth-page">
+      <h1 id="auth-heading">Login</h1>
+      <section aria-labelledby="auth-heading" className="auth-panel">
         <p className="auth-page__intro">
           Use your username and password to continue.
         </p>
