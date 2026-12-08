@@ -159,6 +159,7 @@ describe('AccountDashboard', () => {
       cardId: 2,
       slug: 'travel-card',
       cardName: 'Travel Card',
+      annualFee: 25,
       rewardCategories: [
         {
           categorySlug: 'groceries',
@@ -201,6 +202,9 @@ describe('AccountDashboard', () => {
       screen.getByText('Suggested instead of Everyday Card for Groceries.'),
     ).toBeVisible();
     expect(screen.getByText('Suggested for Dining.')).toBeVisible();
+    expect(
+      screen.getByText('$107 MORE net annual rewards than now'),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'View Travel Card details' }),
     ).toHaveAttribute('href', '/results#card-travel-card');

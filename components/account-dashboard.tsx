@@ -19,11 +19,12 @@ interface AccountDashboardProps {
   storageKey?: string;
 }
 
-function currency(amount: number): string {
+function currency(amount: number, fractionDigits = 0): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(amount);
 }
 
@@ -38,6 +39,12 @@ function rewardLabel(card: CatalogCard): string {
   if (card.rewardType === 'miles') return 'miles';
   if (card.rewardType === 'points') return 'points';
   return 'rewards';
+}
+
+function earningDetail(card: CatalogCard, rate: number): string {
+  return card.rewardType === 'cashback'
+    ? `${rate}% cashback`
+    : `${rate}x ${rewardLabel(card)}`;
 }
 
 function saveForm(categorySlug: string, monthlyAmount: string): FormData {
@@ -357,24 +364,42 @@ export function AccountDashboard({
                       <dd>{currency(source.monthlyAmount)}</dd>
                     </div>
                     <div>
-                      <dt>Use this card</dt>
+                      <dt>Recommended card use</dt>
                       <dd>
-                        <strong>
-                          {initialRoster.length === 0
-                            ? 'Add a card to see recommendations'
-                            : hasSpending
-                              ? (item?.cardName ?? 'No matching roster reward')
-                              : 'Add monthly spending to calculate'}
-                        </strong>
-                        {showEarningDetails ? (
-                          <span className="dashboard-category__detail">
+                        {item?.allocations.length ? (
+                          item.allocations.map((allocation) => (
+                            <div
+                              key={`${allocation.card.cardId}-${allocation.annualCap}`}
+                            >
+                              <strong>{allocation.cardName}</strong>
+                              {item.allocations.length > 1 ||
+                              allocation.annualCap !== null ? (
+                                <span className="dashboard-category__detail">
+                                  {currency(allocation.annualSpend, 2)} of
+                                  annual spend
+                                </span>
+                              ) : null}
+                              {showEarningDetails ? (
+                                <span className="dashboard-category__detail">
+                                  {earningDetail(
+                                    allocation.card,
+                                    allocation.rewardRate,
+                                  )}
+                                  {allocation.redemption &&
+                                    ` · ${allocation.redemption.centsPerUnit.toLocaleString('en-US', { maximumFractionDigits: 3 })}¢ per ${allocation.card.rewardType === 'miles' ? 'mile' : 'point'} · ${allocation.redemption.label}`}
+                                </span>
+                              ) : null}
+                            </div>
+                          ))
+                        ) : (
+                          <strong>
                             {initialRoster.length === 0
-                              ? 'Add a card to calculate rewards'
-                              : hasSpending && item?.earningDetail
-                                ? item.earningDetail
-                                : 'Edit this category to include it'}
-                          </span>
-                        ) : null}
+                              ? 'Add a card to see recommendations'
+                              : hasSpending
+                                ? item?.cardName
+                                : 'Add monthly spending to calculate'}
+                          </strong>
+                        )}
                       </dd>
                     </div>
                     <div>
@@ -479,7 +504,12 @@ export function AccountDashboard({
                     </Link>
                   </div>
                   <strong>
-                    {currency(cardRewards.netAnnualRewards)} net annual rewards
+                    {currency(cardRewards.netAnnualRewards)}{' '}
+                    {cardRewards.suggestedCategories.some(
+                      ({ currentCardName }) => currentCardName !== null,
+                    )
+                      ? 'MORE net annual rewards than now'
+                      : 'net annual rewards'}
                   </strong>
                 </li>
               ))}
@@ -491,6 +521,91 @@ export function AccountDashboard({
           )
         ) : null}
       </section>
+
+      <details className="dashboard-panel">
+        <summary>
+          <strong>How did we calculate this?</strong>
+        </summary>
+        {rewards.categories.length > 0 ? (
+          <>
+            <p className="dashboard-panel__note">
+              We multiply your monthly spend by 12 and apply the highest
+              estimated return available for each portion. Transfer values use
+              published estimates and depend on award availability.
+            </p>
+            <ul>
+              {rewards.categories.map((category) => (
+                <li key={category.categorySlug}>
+                  <strong>
+                    {category.categoryName} ·{' '}
+                    {currency(category.monthlyAmount, 2)} per month
+                  </strong>
+                  <ul>
+                    {category.allocations.map((allocation) => (
+                      <li
+                        key={`${allocation.card.cardId}-${allocation.annualCap}`}
+                      >
+                        {allocation.cardName} —{' '}
+                        {currency(allocation.annualSpend, 2)} ×{' '}
+                        {earningDetail(allocation.card, allocation.rewardRate)}
+                        {allocation.redemption ? (
+                          <>
+                            {' = '}
+                            {points(allocation.units)}{' '}
+                            {rewardLabel(allocation.card)} ×{' '}
+                            {allocation.redemption.centsPerUnit.toLocaleString(
+                              'en-US',
+                              { maximumFractionDigits: 3 },
+                            )}
+                            ¢ each (
+                            {allocation.redemption.sourceUrl ? (
+                              <a
+                                className="text-link"
+                                href={allocation.redemption.sourceUrl}
+                              >
+                                {allocation.redemption.label}
+                              </a>
+                            ) : (
+                              allocation.redemption.label
+                            )}
+                            )
+                          </>
+                        ) : null}
+                        {' = '}
+                        {currency(allocation.value, 2)}
+                        {allocation.annualCap !== null && (
+                          <span className="dashboard-category__detail">
+                            Bonus rate applies to up to{' '}
+                            {currency(allocation.annualCap, 2)} of spend per
+                            year.
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                    {category.unallocatedAnnualSpend > 0 ? (
+                      <li>
+                        {currency(category.unallocatedAnnualSpend, 2)} of annual
+                        spend has no estimated reward.
+                      </li>
+                    ) : null}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="dashboard-panel__note">
+            Add monthly spending to see the breakdown by category.
+          </p>
+        )}
+        <p>
+          {currency(rewards.totalRewardsValue, 2)} in estimated rewards −{' '}
+          {currency(rewards.annualFees, 2)} in annual fees ={' '}
+          <strong>
+            {currency(rewards.netAnnualRewards, 2)} net estimated annual rewards
+          </strong>
+        </p>
+      </details>
     </div>
   );
 }

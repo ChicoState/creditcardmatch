@@ -17,8 +17,9 @@ rewards.
 - Manage a unique per-user “My Current Card Roster” using active catalog cards.
 - Add cards through a searchable picker and remove cards with immediate removal
   plus an undo action.
-- Show the best current card for each saved spending category, based on the
-  estimated dollar value of its rewards.
+- Allocate each saved spending category to the best available roster rates in
+  dollar terms. After a card reaches a bonus cap, compare its remaining earn
+  rate with other cards for the rest of that spending.
 - Let users edit saved monthly category amounts from the dashboard.
 - Let users use one category editor to select which categories appear and
   contribute to the dashboard calculation.
@@ -27,6 +28,9 @@ rewards.
 - Let users toggle the reward-rate detail shown below each recommended card.
 - Show cashback, travel points, point-to-dollar value, and net annual rewards
   after annual fees.
+- Put a collapsed “How did we calculate this?” section at the bottom. Show the
+  spending, earn rates, caps, redemption estimates, annual fees, and net total
+  from the actual calculation.
 - Offer an optional card recommendation action for cards outside the roster,
   ranked by additional rewards above the current roster's best card per
   category, after the candidate card's annual fee.
@@ -38,6 +42,19 @@ rewards.
 
 Manual card entry, email changes, password settings, direct editing of survey
 answers, and matchmaking changes are out of scope.
+
+## Reward estimates
+
+- Compare the highest sourced redemption estimates modeled for each travel
+  card, including airline and hotel transfers. Apply the transfer ratio to the
+  partner's point value before comparing it with the card's catalog valuation.
+  Use the catalog valuation for other cards when it is available.
+- Redemption values are maintained estimates and depend on award availability.
+  The dashboard shows the selected redemption and its source.
+- Use recurring monthly spending to estimate monthly, quarterly, and annual
+  category caps. Use the card's uncapped base rate when a category has no
+  specific rate or when its after-cap rate is missing. Caps shared between
+  multiple categories require data that the current catalog does not provide.
 
 ## Data and security
 

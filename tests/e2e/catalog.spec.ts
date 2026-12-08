@@ -143,6 +143,35 @@ test('issue #3: every shown card matches the active filter', async ({
   );
 });
 
+test('catalog filters for points and miles cards', async ({ page }) => {
+  await page.goto('/results');
+  await page
+    .getByLabel('Add a filter')
+    .selectOption({ label: 'Points & Miles' });
+  await expect(page).toHaveURL(/\/results\?filters=points-and-miles$/);
+
+  const cards = page.locator('article.result-card');
+  await expect(
+    cards.filter({ hasText: 'American Express Gold Card' }),
+  ).toBeVisible();
+  await expect(cards.filter({ hasText: 'Venture Rewards' })).toBeVisible();
+  await expect(
+    cards.filter({ hasText: 'Blue Cash Everyday Card' }),
+  ).toHaveCount(0);
+  await expect(cards.filter({ hasText: 'Platinum Secured' })).toHaveCount(0);
+  await expectEveryCardToExplain(
+    cards,
+    'Matches every active filter: Points & Miles.',
+  );
+
+  await page
+    .getByRole('button', { name: 'Remove Points & Miles filter' })
+    .click();
+  await expect(
+    cards.filter({ hasText: 'Blue Cash Everyday Card' }),
+  ).toBeVisible();
+});
+
 test('spending focus filters return cards with the matching reward category', async ({
   page,
 }) => {
