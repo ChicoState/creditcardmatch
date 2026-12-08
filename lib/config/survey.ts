@@ -286,7 +286,7 @@ export const SURVEY_CATEGORIES = [
 
 export const PRIMARY_GOAL_OPTIONS = [
   { label: 'Cash back', value: 'cash_back' },
-  { label: 'Travel rewards', value: 'travel_rewards' },
+  { label: 'Points & Miles', value: 'travel_rewards' },
   { label: 'Build or rebuild credit', value: 'building_credit' },
   { label: 'Low or no annual fee', value: 'low_or_no_annual_fee' },
   { label: 'Intro 0% APR', value: 'intro_0_apr' },
@@ -337,7 +337,7 @@ export const SURVEY_CONFIG = {
   },
   primaryGoal: {
     description:
-      'Choose one main outcome. Travel rewards means earning points or miles. Build or rebuild credit means establishing or improving credit history. Low or no annual fee means minimizing recurring fees. Introductory 0% APR means prioritizing a temporary no-interest period on eligible purchases or transfers.',
+      'Choose one main outcome. Build or rebuild credit means establishing or improving credit history. Low or no annual fee means minimizing recurring fees. Introductory 0% APR means prioritizing a temporary no-interest period on eligible purchases or transfers.',
     options: PRIMARY_GOAL_OPTIONS,
     prompt: 'What do you want most from a card?',
   },

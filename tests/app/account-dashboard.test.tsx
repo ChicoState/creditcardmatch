@@ -152,13 +152,14 @@ describe('AccountDashboard', () => {
     ).toBeVisible();
   });
 
-  it('links optional roster recommendations to their catalog card details', async () => {
+  it('explains both covered and uncovered categories for a recommended card', async () => {
     const user = (await import('@testing-library/user-event')).default.setup();
     const candidate = {
       ...dashboardCard(),
       cardId: 2,
       slug: 'travel-card',
       cardName: 'Travel Card',
+      annualFee: 25,
       rewardCategories: [
         {
           categorySlug: 'groceries',
@@ -167,6 +168,11 @@ describe('AccountDashboard', () => {
           spendCap: null,
           capPeriod: null,
           rateAfterCap: null,
+        },
+        {
+          ...dashboardCard().rewardCategories[0],
+          categorySlug: 'dining',
+          categoryLabel: 'Dining',
         },
       ],
     };
@@ -181,12 +187,24 @@ describe('AccountDashboard', () => {
             categoryName: 'Groceries',
             monthlyAmount: 400,
           },
+          {
+            categorySlug: 'dining',
+            categoryName: 'Dining',
+            monthlyAmount: 100,
+          },
         ]}
       />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Recommend cards' }));
 
+    expect(
+      screen.getByText('Suggested instead of Everyday Card for Groceries.'),
+    ).toBeVisible();
+    expect(screen.getByText('Suggested for Dining.')).toBeVisible();
+    expect(
+      screen.getByText('$107 MORE net annual rewards than now'),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'View Travel Card details' }),
     ).toHaveAttribute('href', '/results#card-travel-card');
