@@ -370,7 +370,7 @@ test('declining annual fees in the survey shows the No Annual Fee chip', async (
   await page.goto('/survey');
   await completeSurvey(page, {
     annualFee: 'No',
-    primaryGoal: 'Travel rewards',
+    primaryGoal: 'Points & Miles',
   });
   await page.getByRole('button', { name: 'SEE MY MATCHES' }).click();
 
