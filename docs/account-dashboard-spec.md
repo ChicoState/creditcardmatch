@@ -30,6 +30,10 @@ rewards.
 - Offer an optional card recommendation action for cards outside the roster,
   ranked by additional rewards above the current roster's best card per
   category, after the candidate card's annual fee.
+- Name the current card and category whenever a suggested card earns more
+  for spending in a category already covered by the roster.
+- Name the category when a suggested card earns rewards on spending in a
+  category with no matching roster card.
 - Keep the roster independent from matchmaking.
 
 Manual card entry, email changes, password settings, direct editing of survey

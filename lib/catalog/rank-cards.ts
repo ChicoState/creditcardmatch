@@ -9,6 +9,7 @@ import {
   getConfirmedBenefitSlugs,
   isTravelSurveyCategory,
 } from './filter-definitions';
+import { calculateAnnualReward } from './reward-value';
 import type { CardRewardCategory, CatalogCard, CreditLevel } from './types';
 
 export interface RankingContext {
@@ -54,38 +55,35 @@ interface Criterion {
   score: number;
 }
 
-function rewardValueRate(
-  card: CatalogCard,
-  reward: CardRewardCategory,
-): number {
-  if (card.rewardType === 'cashback') return reward.rewardRate;
-  if (card.pointValueCents !== null) {
-    return reward.rewardRate * card.pointValueCents;
-  }
-  return 0;
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+});
+
+function formatCurrency(value: number): string {
+  return currency.format(value).replace(/\.00$/, '');
 }
 
-function cappedMonthlyValue(
-  card: CatalogCard,
+function capReason(
   reward: CardRewardCategory,
-  monthlySpend: number,
-): number {
-  const spendAtBaseRate =
-    reward.spendCap !== null && reward.capPeriod === 'month'
-      ? Math.min(monthlySpend, reward.spendCap)
-      : monthlySpend;
-  const spendAfterCap = monthlySpend - spendAtBaseRate;
-  const afterCapRate = reward.rateAfterCap ?? reward.rewardRate;
+  spendAboveCap: number,
+  rewardType: CatalogCard['rewardType'],
+): string[] {
+  if (spendAboveCap === 0 || reward.spendCap === null) return [];
 
-  return (
-    spendAtBaseRate * rewardValueRate(card, reward) +
-    (spendAfterCap > 0 && reward.spendCap !== null
-      ? spendAfterCap *
-        (card.rewardType === 'cashback'
-          ? afterCapRate
-          : (card.pointValueCents ?? 0) * afterCapRate)
-      : 0)
-  );
+  const cap = `${reward.categoryLabel} cap exceeded (${formatCurrency(reward.spendCap)} per ${reward.capPeriod}).`;
+  const spending = `${formatCurrency(spendAboveCap)} of annual spending`;
+  const rate = reward.rateAfterCap;
+  if (rate === null) {
+    return [`${cap} The rate for ${spending} above the cap is unavailable.`];
+  }
+
+  const unit = rewardType === 'miles' ? 'mile' : 'point';
+  const rateLabel =
+    rewardType === 'cashback'
+      ? `${rate}%`
+      : `${rate} ${unit}${rate === 1 ? '' : 's'} per dollar`;
+  return [`${cap} ${spending} earns ${rateLabel} after the cap.`];
 }
 
 function categoryCriteria(
@@ -93,6 +91,7 @@ function categoryCriteria(
   surveyAnswers: SurveySubmission,
 ): {
   criteria: Criterion[];
+  rewardReasons: string[];
   hasCategoryOverlap: boolean;
   hasLowConfidenceCategoryMatch: boolean;
   mode: CardMatchMode;
@@ -114,6 +113,7 @@ function categoryCriteria(
           reason: 'No spending categories were selected.',
         },
       ],
+      rewardReasons: [],
       hasCategoryOverlap: true,
       hasLowConfidenceCategoryMatch: false,
       mode: 'goal-based',
@@ -148,23 +148,28 @@ function categoryCriteria(
           reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG),
     ),
   );
-  const matchedSpend = matchedRewards.reduce((total, reward) => {
+  const matchedRewardSpending = matchedRewards.map((reward) => {
     const matchingCategories = selectedCategories.filter(
       (categorySlug) =>
         getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug) ||
         (isTravelSurveyCategory(categorySlug) &&
           reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG),
     );
-    const highestSpend = Math.max(
+    const monthlySpend = Math.max(
       0,
       ...matchingCategories.map(
         (categorySlug) => spendingByCategory.get(categorySlug) ?? 0,
       ),
     );
-    const confidence =
-      reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG ? 0.5 : 1;
-    return total + highestSpend * confidence;
-  }, 0);
+    return { reward, monthlySpend };
+  });
+  const matchedSpend = matchedRewardSpending.reduce(
+    (total, { reward, monthlySpend }) =>
+      total +
+      monthlySpend *
+        (reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG ? 0.5 : 1),
+    0,
+  );
   const overlapRatio =
     totalSpend === 0
       ? matchedSurveyCategories.length / selectedCategories.length
@@ -197,30 +202,47 @@ function categoryCriteria(
       ? 'Monthly spending is not supported for this category.'
       : unsupportedCategories.length > 0
         ? 'Monthly spending is not supported for some selected categories.'
-        : 'Monthly spending: fits this card’s reward structure';
+        : 'Monthly spending is used to estimate rewards.';
 
-  const rewardValue = matchedRewards.reduce((total, reward) => {
-    const matchingCategories = selectedCategories.filter(
-      (categorySlug) =>
-        getCatalogCategorySlugs(categorySlug).includes(reward.categorySlug) ||
-        (isTravelSurveyCategory(categorySlug) &&
-          reward.categorySlug === GENERAL_TRAVEL_CATEGORY_SLUG),
-    );
-    const matchingSpend = Math.max(
-      0,
-      ...matchingCategories.map(
-        (categorySlug) => spendingByCategory.get(categorySlug) ?? 0,
-      ),
-    );
-    return total + cappedMonthlyValue(card, reward, matchingSpend);
-  }, 0);
-  const rewardValueRate = totalSpend === 0 ? 0 : rewardValue / totalSpend;
+  const annualRewards = matchedRewardSpending
+    .filter(({ monthlySpend }) => monthlySpend > 0)
+    .map(({ reward, monthlySpend }) => ({
+      reward,
+      ...calculateAnnualReward(card, reward, monthlySpend, 0),
+    }));
+  const annualRewardValue = annualRewards.reduce(
+    (total, { value }) => total + value,
+    0,
+  );
+  const rewardValueRate =
+    totalSpend === 0 ? 0 : (annualRewardValue * 100) / (totalSpend * 12);
   const spendingFit = overlapRatio * Math.min(rewardValueRate / 5, 1);
+  const rewardReasons = annualRewards.flatMap(({ reward, spendAboveCap }) =>
+    capReason(reward, spendAboveCap, card.rewardType),
+  );
+  const canValueRewards =
+    card.rewardType === 'cashback' ||
+    ((card.rewardType === 'points' || card.rewardType === 'miles') &&
+      card.pointValueCents !== null);
+  if (
+    canValueRewards &&
+    annualRewards.length > 0 &&
+    annualRewards.every(
+      ({ reward, spendAboveCap }) =>
+        reward.categorySlug !== GENERAL_TRAVEL_CATEGORY_SLUG &&
+        (spendAboveCap === 0 || reward.rateAfterCap !== null),
+    )
+  ) {
+    rewardReasons.unshift(
+      `Estimated annual rewards before fees — ${formatCurrency(annualRewardValue)} for matched spending.`,
+    );
+  }
 
   return {
     hasCategoryOverlap: matchedRewards.length > 0,
     hasLowConfidenceCategoryMatch: generalTravelCategories.length > 0,
     mode: 'category-focused',
+    rewardReasons,
     criteria: [
       {
         maximumScore: CATEGORY_WEIGHT,
@@ -376,7 +398,10 @@ export function getCardMatch(
     score,
     maximumScore,
     hasCategoryOverlap: categories.hasCategoryOverlap,
-    reasons: criteria.map((criterion) => criterion.reason),
+    reasons: [
+      ...criteria.map((criterion) => criterion.reason),
+      ...categories.rewardReasons,
+    ],
   };
 }
 

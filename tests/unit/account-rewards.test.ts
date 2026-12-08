@@ -164,6 +164,20 @@ describe('calculateDashboardRewards', () => {
       }),
       roster: [
         card({
+          cardId: 2,
+          cardName: 'Lower Rewards Card',
+          rewardCategories: [
+            {
+              categorySlug: 'groceries',
+              categoryLabel: 'Groceries',
+              rewardRate: 2,
+              spendCap: null,
+              capPeriod: null,
+              rateAfterCap: null,
+            },
+          ],
+        }),
+        card({
           rewardCategories: [
             {
               categorySlug: 'groceries',
@@ -186,6 +200,13 @@ describe('calculateDashboardRewards', () => {
     });
 
     expect(result.incrementalRewardsValue).toBe(120);
+    expect(result.suggestedCategories).toEqual([
+      {
+        categorySlug: 'groceries',
+        categoryName: 'Groceries',
+        currentCardName: 'Test Card',
+      },
+    ]);
     expect(result.annualFee).toBe(25);
     expect(result.netAnnualRewards).toBe(95);
   });
@@ -237,6 +258,9 @@ describe('calculateDashboardRewards', () => {
     });
 
     expect(result.incrementalRewardsValue).toBe(48);
+    expect(result.suggestedCategories).toEqual([
+      { categorySlug: 'travel', categoryName: 'Travel', currentCardName: null },
+    ]);
     expect(result.netAnnualRewards).toBe(48);
   });
 });

@@ -1,5 +1,6 @@
 import type { AccountSpendSummary } from './types';
 import type { CatalogCard, CardRewardCategory } from '../catalog/types';
+import { calculateAnnualReward } from '../catalog/reward-value';
 
 export interface DashboardCategoryReward {
   categoryName: string;
@@ -29,48 +30,16 @@ export interface IncrementalAnnualRewards {
   incrementalRewardsValue: number;
   annualFee: number;
   netAnnualRewards: number;
+  suggestedCategories: {
+    categorySlug: string;
+    categoryName: string;
+    currentCardName: string | null;
+  }[];
 }
 
 interface RewardAmount {
   value: number;
   units: number;
-}
-
-function annualSpendAtRate(
-  reward: CardRewardCategory,
-  monthlyAmount: number,
-): number {
-  if (reward.capPeriod === 'month' && reward.spendCap !== null) {
-    return Math.min(monthlyAmount, reward.spendCap) * 12;
-  }
-  if (reward.capPeriod === 'quarter' && reward.spendCap !== null) {
-    return Math.min(monthlyAmount * 3, reward.spendCap) * 4;
-  }
-  if (reward.capPeriod === 'year' && reward.spendCap !== null) {
-    return Math.min(monthlyAmount * 12, reward.spendCap);
-  }
-  return monthlyAmount * 12;
-}
-
-function rewardAmount(
-  card: CatalogCard,
-  reward: CardRewardCategory,
-  monthlyAmount: number,
-): RewardAmount {
-  const annualSpend = monthlyAmount * 12;
-  const baseSpend = annualSpendAtRate(reward, monthlyAmount);
-  const afterCapSpend = Math.max(annualSpend - baseSpend, 0);
-  const rateAfterCap = reward.rateAfterCap ?? reward.rewardRate;
-  const units = baseSpend * reward.rewardRate + afterCapSpend * rateAfterCap;
-
-  if (card.rewardType === 'cashback') {
-    return { units, value: units / 100 };
-  }
-
-  return {
-    units,
-    value: (units * (card.pointValueCents ?? 0)) / 100,
-  };
 }
 
 function earningDetail(card: CatalogCard, reward: CardRewardCategory): string {
@@ -99,7 +68,12 @@ function bestReward(
           .map((reward) => ({
             card,
             reward,
-            amount: rewardAmount(card, reward, monthlyAmount),
+            amount: calculateAnnualReward(
+              card,
+              reward,
+              monthlyAmount,
+              reward.rewardRate,
+            ),
           })),
       )
       .sort((left, right) => right.amount.value - left.amount.value)[0] ?? null
@@ -115,29 +89,38 @@ export function calculateIncrementalAnnualRewards({
   roster: CatalogCard[];
   spend: AccountSpendSummary[];
 }): IncrementalAnnualRewards {
-  const incrementalRewardsValue = spend
-    .filter((item) => item.monthlyAmount > 0)
-    .reduce((total, item) => {
-      const candidateReward = bestReward(
-        [candidate],
-        item.categorySlug,
-        item.monthlyAmount,
-      );
-      if (!candidateReward) return total;
+  let incrementalRewardsValue = 0;
+  const suggestedCategories: IncrementalAnnualRewards['suggestedCategories'] =
+    [];
 
-      const currentReward = bestReward(
-        roster,
-        item.categorySlug,
-        item.monthlyAmount,
-      );
-      const currentValue = currentReward?.amount.value ?? 0;
-      return total + Math.max(candidateReward.amount.value - currentValue, 0);
-    }, 0);
+  for (const { categorySlug, categoryName, monthlyAmount } of spend) {
+    if (monthlyAmount <= 0) continue;
+
+    const candidateReward = bestReward(
+      [candidate],
+      categorySlug,
+      monthlyAmount,
+    );
+    if (!candidateReward) continue;
+
+    const currentReward = bestReward(roster, categorySlug, monthlyAmount);
+    const improvement =
+      candidateReward.amount.value - (currentReward?.amount.value ?? 0);
+    if (improvement <= 0) continue;
+
+    incrementalRewardsValue += improvement;
+    suggestedCategories.push({
+      categorySlug,
+      categoryName,
+      currentCardName: currentReward?.card.cardName ?? null,
+    });
+  }
 
   return {
     incrementalRewardsValue,
     annualFee: candidate.annualFee,
     netAnnualRewards: incrementalRewardsValue - candidate.annualFee,
+    suggestedCategories,
   };
 }
 

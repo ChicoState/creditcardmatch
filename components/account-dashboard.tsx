@@ -467,6 +467,15 @@ export function AccountDashboard({
                     <span>
                       {card.issuer} · {rewardLabel(card)}
                     </span>
+                    {cardRewards.suggestedCategories.map(
+                      ({ categorySlug, categoryName, currentCardName }) => (
+                        <span key={categorySlug}>
+                          {currentCardName === null
+                            ? `Suggested for ${categoryName}.`
+                            : `Suggested instead of ${currentCardName} for ${categoryName}.`}
+                        </span>
+                      ),
+                    )}
                     <Link
                       aria-label={`View ${card.cardName} details`}
                       className="text-link"
