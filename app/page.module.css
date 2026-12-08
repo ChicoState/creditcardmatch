@@ -1,79 +1,79 @@
-.landingHero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
+.landingPage:global(.page-shell) {
+  max-width: 90rem;
 }
 
-.landingIntro {
-  font-size: 1.0625rem;
-  line-height: 1.65;
-  max-width: 42rem;
+.landingHero {
+  padding-top: clamp(0.5rem, 2vw, 1.5rem);
+  text-align: center;
+}
+
+.landingHeading {
+  margin: 0 0 clamp(1.75rem, 6vw, 5rem);
 }
 
 .landingChoices {
+  background: var(--panel);
   border: 1px solid var(--line);
-  display: flex;
-  margin-top: 10vh;
+  border-radius: var(--radius-medium);
+  display: grid;
+  padding: 0.75rem;
 }
 
 .landingColumn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 25vw;
-  text-align: center;
-  min-height: 16rem;
-  padding: 2rem;
-  border-top: 1px solid var(--line);
+  align-content: start;
+  display: grid;
+  gap: 1.75rem;
+  justify-items: center;
+  padding: 1.5rem 0.75rem;
 }
 
 .landingColumn h2 {
-  font-size: 1.375rem;
-  line-height: 1.25;
-  margin-bottom: 1.5rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.875rem);
+  margin: 0;
+  max-width: 18ch;
+}
+
+.landingColumn + .landingColumn {
+  border-top: 1px solid var(--line);
+}
+
+.landingColumn > a {
+  min-width: 10rem;
 }
 
 .popularCategoryButtons {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.1vw;
-  margin-top: auto;
+  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 21rem;
+  width: 100%;
 }
 
-.learnLink {
-  color: var(--accent-dark);
-  font-weight: 700;
-  margin-top: auto;
-  font-size: x-large;
-  padding-top: 5vh;
-  text-underline-offset: 0.25rem;
+.popularCategoryButtons a {
+  padding-inline: 0.5rem;
 }
 
-.landingColumn + .landingColumn {
-  border-left: 1px solid var(--line);
-  border-top: 0;
+.landingLinks {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  margin-top: clamp(1.5rem, 4vw, 3.5rem);
 }
 
-.landingColumn :global(.primary-action) {
-  margin-top: auto;
-}
-
-.landingHeading {
-  font-size: 4vw;
-}
-
-@media (max-width: 1200px) {
+@media (min-width: 48rem) {
   .landingChoices {
-    flex-direction: column;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .landingColumn {
-    width: 100%;
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    grid-template-rows: minmax(4.5rem, auto) auto;
+    min-height: clamp(16rem, 25vw, 22rem);
+    padding: 1.75rem clamp(0.75rem, 2vw, 1.5rem);
   }
 
   .landingColumn + .landingColumn {
-    border-top: 1px solid var(--line);
-    border-left: 0;
+    border-left: 1px solid var(--line);
+    border-top: 0;
   }
 }

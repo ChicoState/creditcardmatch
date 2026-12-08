@@ -240,7 +240,6 @@ export function AccountDashboard({
       >
         <div className="dashboard-panel__heading">
           <div>
-            <p className="eyebrow">Your reward plan</p>
             <h2 id="category-recommendations-heading">
               Use the right card for each category
             </h2>
@@ -343,30 +342,23 @@ export function AccountDashboard({
         ) : null}
 
         {visibleSpend.length > 0 ? (
-          <div className="dashboard-table-wrap">
-            <table className="dashboard-table">
-              <caption className="visually-hidden">
-                Recommended card by spending category
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Category</th>
-                  <th scope="col">Monthly spend</th>
-                  <th scope="col">Use this card</th>
-                  <th scope="col">Annual rewards</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleSpend.map((source) => {
-                  const item = rewards.categories.find(
-                    (entry) => entry.categorySlug === source.categorySlug,
-                  );
-                  const hasSpending = source.monthlyAmount > 0;
-                  return (
-                    <tr key={source.categorySlug}>
-                      <th scope="row">{source.categoryName}</th>
-                      <td>{currency(source.monthlyAmount)}</td>
-                      <td>
+          <ul className="dashboard-categories">
+            {visibleSpend.map((source) => {
+              const item = rewards.categories.find(
+                (entry) => entry.categorySlug === source.categorySlug,
+              );
+              const hasSpending = source.monthlyAmount > 0;
+              return (
+                <li className="dashboard-category" key={source.categorySlug}>
+                  <h3>{source.categoryName}</h3>
+                  <dl>
+                    <div>
+                      <dt>Monthly spend</dt>
+                      <dd>{currency(source.monthlyAmount)}</dd>
+                    </div>
+                    <div>
+                      <dt>Use this card</dt>
+                      <dd>
                         <strong>
                           {initialRoster.length === 0
                             ? 'Add a card to see recommendations'
@@ -375,7 +367,7 @@ export function AccountDashboard({
                               : 'Add monthly spending to calculate'}
                         </strong>
                         {showEarningDetails ? (
-                          <span className="dashboard-table__detail">
+                          <span className="dashboard-category__detail">
                             {initialRoster.length === 0
                               ? 'Add a card to calculate rewards'
                               : hasSpending && item?.earningDetail
@@ -383,19 +375,22 @@ export function AccountDashboard({
                                 : 'Edit this category to include it'}
                           </span>
                         ) : null}
-                      </td>
-                      <td>{currency(item?.annualRewardValue ?? 0)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Annual rewards</dt>
+                      <dd>{currency(item?.annualRewardValue ?? 0)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div className="dashboard-empty-state">
             <h3>Add spending and cards to see your plan</h3>
             <p>
-              Complete the survey and add your current cards to get
+              Complete the survey and add your owned cards to get
               category-by-category guidance.
             </p>
           </div>
@@ -412,7 +407,6 @@ export function AccountDashboard({
         className="dashboard-panel dashboard-summary"
       >
         <div>
-          <p className="eyebrow">Your bottom line</p>
           <h2 id="annual-rewards-heading">Estimated annual rewards earned</h2>
           <p className="dashboard-summary__total">
             {currency(rewards.netAnnualRewards)}

@@ -10,7 +10,7 @@ test('survey and account details open when saved answers cannot be preloaded', a
   await expect(page).toHaveURL('/login');
   await page.goto('/survey');
   await expect(
-    page.getByRole('heading', { name: 'Tell us what matters to you' }),
+    page.getByRole('heading', { name: 'Survey', exact: true }),
   ).toBeVisible();
 
   await page.goto('/signup');
@@ -24,7 +24,7 @@ test('survey and account details open when saved answers cannot be preloaded', a
   const surveyResponse = await page.goto('/survey');
   expect(surveyResponse?.status()).toBe(200);
   await expect(
-    page.getByRole('heading', { name: 'Tell us what matters to you' }),
+    page.getByRole('heading', { name: 'Survey', exact: true }),
   ).toBeVisible();
   await page.getByLabel('$40,001–$60,000').click();
   await page.getByRole('button', { name: 'Next question' }).click();

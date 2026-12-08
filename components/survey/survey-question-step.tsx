@@ -26,9 +26,15 @@ export function SurveyQuestionStep({
 
   return (
     <section className="survey-step" aria-labelledby="survey-question">
-      <p className="eyebrow">
+      <p className="survey-progress-label">
         Question {questionNumber} of {totalQuestions}
       </p>
+      <progress
+        aria-hidden="true"
+        className="survey-progress"
+        max={totalQuestions}
+        value={questionNumber}
+      />
       <fieldset className="question-block">
         <legend id="survey-question" ref={headingRef} tabIndex={-1}>
           {question}

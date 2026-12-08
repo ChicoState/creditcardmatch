@@ -129,7 +129,7 @@ export async function getCurrentCardIds(): Promise<number[] | null> {
     .select('card_id')
     .eq('user_id', user.id);
 
-  if (error) throw new Error('Unable to load your current cards.');
+  if (error) throw new Error('Unable to load your owned cards.');
   return (data ?? []).map((row) => Number(row.card_id));
 }
 

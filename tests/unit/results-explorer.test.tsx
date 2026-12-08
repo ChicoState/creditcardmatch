@@ -8,7 +8,16 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+const { addCardAction, removeCardAction } = vi.hoisted(() => ({
+  addCardAction: vi.fn(),
+  removeCardAction: vi.fn(),
+}));
+
+vi.mock('../../lib/account/actions', () => ({
+  addCardAction,
+  removeCardAction,
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => navigation,
@@ -26,6 +35,9 @@ import { catalogFixture } from '../fixtures/catalog';
 
 afterEach(() => {
   navigation.push.mockReset();
+  navigation.refresh.mockReset();
+  addCardAction.mockReset();
+  removeCardAction.mockReset();
   clearSurveyAnswers();
   cleanup();
 });
@@ -107,6 +119,54 @@ describe('ResultsExplorer card details', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it.each([
+    {
+      owned: false,
+      action: addCardAction,
+      label: 'Not Owned: add',
+      direction: 'to',
+    },
+    {
+      owned: true,
+      action: removeCardAction,
+      label: 'Owned Card: remove',
+      direction: 'from',
+    },
+  ])(
+    'updates ownership from the card when owned is $owned',
+    async ({ owned, action, label, direction }) => {
+      action.mockResolvedValue(owned ? undefined : true);
+      const [card] = selectVisibleCatalogCards(catalogFixture);
+      render(
+        <ResultsExplorer
+          activeFilters={[]}
+          cards={[card]}
+          currentCardIds={owned ? [card.cardId] : []}
+          filters={catalogFixture.filters}
+          includeCurrentCards={owned}
+          isAuthenticated
+        />,
+        { wrapper: ComparisonProvider },
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: `${label} ${card.cardName} ${direction} Owned Cards`,
+        }),
+      );
+
+      await waitFor(() => expect(navigation.refresh).toHaveBeenCalledOnce());
+      if (!owned) {
+        expect(screen.getByText('Added to owned cards')).toBeVisible();
+        expect(
+          screen.getByRole('link', { name: 'View owned cards' }),
+        ).toHaveAttribute('href', '/account/current-cards');
+      }
+      expect(action).toHaveBeenCalledOnce();
+      expect(action.mock.calls[0][0].get('card_id')).toBe(String(card.cardId));
+    },
+  );
+
   it.each(['browse', 'survey', 'saved'] as const)(
     'toggles owned matches in %s results and labels each card',
     (mode) => {
@@ -128,7 +188,7 @@ describe('ResultsExplorer card details', () => {
       const { rerender } = render(results(), { wrapper: ComparisonProvider });
       const modeQuery = mode === 'browse' ? '' : `mode=${mode}&`;
 
-      const toggle = screen.getByRole('button', { name: 'Show Current Cards' });
+      const toggle = screen.getByRole('button', { name: 'Show Owned Cards' });
       const ownedHeading = { name: 'Harbor Starter Card' };
       expect(toggle).toHaveAttribute('aria-pressed', 'false');
       expect(
@@ -199,7 +259,7 @@ describe('ResultsExplorer card details', () => {
         screen.getByRole('heading', { name: 'Harbor Starter Card' }),
       ).toBeVisible();
       expect(
-        screen.queryByRole('button', { name: 'Show Current Cards' }),
+        screen.queryByRole('button', { name: 'Show Owned Cards' }),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByText('Not Owned', { exact: true }),
@@ -231,12 +291,12 @@ describe('ResultsExplorer card details', () => {
       ).toBeVisible();
     });
     expect(screen.getByRole('status')).toHaveTextContent(
-      'All matching cards are already in your Current Cards list. Turn on Show Current Cards to see them.',
+      'All matching cards are already in your Owned Cards list. Turn on Show Owned Cards to see them.',
     );
     expect(
-      screen.getByRole('link', { name: 'Manage your current cards' }),
+      screen.getByRole('link', { name: 'Manage your owned cards' }),
     ).toHaveAttribute('href', '/account/current-cards');
-    fireEvent.click(screen.getByRole('button', { name: 'Show Current Cards' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show Owned Cards' }));
     rerender(results(true));
     expect(
       screen.getAllByText('Owned Card', { exact: true }).length,

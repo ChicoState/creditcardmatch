@@ -19,7 +19,6 @@ export default async function BookmarksPage() {
   return (
     <main className="page-shell results-page">
       <header className="page-intro results-intro">
-        <p className="eyebrow">Your saved shortlist</p>
         <h1>Bookmarked cards</h1>
         <p>Cards you save from the catalog will appear here.</p>
       </header>
@@ -29,7 +28,7 @@ export default async function BookmarksPage() {
           <p className="eyebrow">No saved cards yet</p>
           <h2>Keep a card handy for later.</h2>
           <p>
-            Browse the card catalog and select Save on any card you want to
+            Browse the card catalog and select Bookmark on any card you want to
             revisit.
           </p>
         </section>

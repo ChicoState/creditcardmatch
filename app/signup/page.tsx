@@ -14,10 +14,9 @@ export default async function SignupPage({
   const params = searchParams ? await searchParams : {};
 
   return (
-    <main className="page-shell narrow-page">
-      <section className="auth-page">
-        <p className="eyebrow">Account</p>
-        <h1>Create account</h1>
+    <main className="page-shell auth-page">
+      <h1 id="auth-heading">Create account</h1>
+      <section aria-labelledby="auth-heading" className="auth-panel">
         <p className="auth-page__intro">
           Choose a username for your CreditCardMatch account.
         </p>

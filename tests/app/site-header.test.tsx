@@ -99,7 +99,7 @@ describe('SiteHeader', () => {
       within(menu).getByRole('link', { name: 'Account details' }),
     ).toHaveAttribute('href', '/account');
     expect(
-      within(menu).getByRole('link', { name: 'Current Cards' }),
+      within(menu).getByRole('link', { name: 'Owned Cards' }),
     ).toHaveAttribute('href', '/account/current-cards');
     expect(
       within(menu).getByRole('link', { name: 'Bookmarked cards' }),
@@ -141,16 +141,16 @@ describe('SiteHeader', () => {
     expect(menu).not.toBeVisible();
   });
 
-  it('links to the independent current cards page without putting a message in the menu', () => {
+  it('links to the independent owned cards page without putting a message in the menu', () => {
     render(<SiteHeader username="alex" />);
 
     fireEvent.click(screen.getByText('Open account menu'));
     const menu = screen.getByRole('group', { name: 'Account menu' });
     expect(
-      within(menu).getByRole('link', { name: 'Current Cards' }),
+      within(menu).getByRole('link', { name: 'Owned Cards' }),
     ).toHaveAttribute('href', '/account/current-cards');
     expect(
-      within(menu).queryByText('No current cards added.'),
+      within(menu).queryByText('No owned cards added.'),
     ).not.toBeInTheDocument();
   });
 });

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function ComparePage() {
   const cards = selectComparisonCards(await getCatalogData());
   return (
-    <main className="page-shell">
+    <main className="page-shell compare-page">
       <header className="page-intro">
         <h1>Compare cards</h1>
         <Link className="text-link" href="/results">

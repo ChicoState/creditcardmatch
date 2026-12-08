@@ -23,7 +23,7 @@ describe('AccountDashboardPage', () => {
     render(await AccountDashboardPage());
 
     expect(
-      screen.getByRole('heading', { name: 'Make every card count.' }),
+      screen.getByRole('heading', { name: 'Rewards dashboard' }),
     ).toBeInTheDocument();
     expect(screen.getByText('dashboard content')).toBeInTheDocument();
   });

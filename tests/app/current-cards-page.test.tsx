@@ -18,12 +18,12 @@ vi.mock('../../components/account-roster', () => ({
 }));
 
 describe('CurrentCardsPage', () => {
-  it('renders the current cards page header above the roster', async () => {
+  it('renders the owned cards page header above the roster', async () => {
     render(await CurrentCardsPage());
 
     expect(screen.getByText('roster')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Current Cards' }),
+      screen.getByRole('heading', { name: 'Owned Cards' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Account details' }),

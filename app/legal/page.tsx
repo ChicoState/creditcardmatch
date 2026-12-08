@@ -30,7 +30,6 @@ export default function LegalPage() {
   return (
     <main className="page-shell disclaimer-page">
       <header className="page-intro disclaimer-intro">
-        <p className="eyebrow">Please read before applying</p>
         <h1>Before you use a credit card</h1>
         <p>
           Credit cards can be useful tools, but they are also a form of
@@ -40,7 +39,6 @@ export default function LegalPage() {
       </header>
 
       <aside aria-labelledby="boundary-heading" className="disclaimer-boundary">
-        <p className="eyebrow">Our role</p>
         <h2 id="boundary-heading">Independent information, not a promise</h2>
         <p>
           CreditCardMatch is an independent, informational tool. This website
@@ -62,7 +60,6 @@ export default function LegalPage() {
         className="disclaimer-section"
       >
         <div className="section-heading">
-          <p className="eyebrow">Your account data</p>
           <h2 id="account-data-heading">How account data works</h2>
         </div>
         <div className="disclaimer-copy">
@@ -100,7 +97,6 @@ export default function LegalPage() {
         className="disclaimer-section disclaimer-close"
       >
         <div className="section-heading">
-          <p className="eyebrow">Before you apply</p>
           <h2 id="safer-heading">A safer way to compare</h2>
         </div>
         <ul className="safety-list">
@@ -131,7 +127,6 @@ export default function LegalPage() {
 
       <section aria-labelledby="costs-heading" className="disclaimer-section">
         <div className="section-heading">
-          <p className="eyebrow">The everyday risks</p>
           <h2 id="costs-heading">The costs can add up</h2>
         </div>
         <div className="risk-grid">
@@ -189,7 +184,6 @@ export default function LegalPage() {
 
       <section aria-labelledby="legal-heading" className="disclaimer-section">
         <div className="section-heading">
-          <p className="eyebrow">The serious possibilities</p>
           <h2 id="legal-heading">When debt becomes a legal problem</h2>
         </div>
         <div className="disclaimer-copy">
@@ -215,7 +209,7 @@ export default function LegalPage() {
           </p>
         </div>
         <div className="source-list">
-          <p className="eyebrow">Authoritative reading</p>
+          <h3>Authoritative reading</h3>
           <ul>
             <li>
               <SourceLink href={cfpbLawsuit}>

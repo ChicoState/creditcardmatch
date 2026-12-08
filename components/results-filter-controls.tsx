@@ -19,29 +19,6 @@ export function ResultsFilterControls({
 
   return (
     <>
-      <div aria-label="Active filters" className="filter-chips">
-        {activeFilters.length === 0 ? (
-          <span className="no-filters">No filters selected</span>
-        ) : (
-          activeFilters.map((filterSlug) => {
-            const label = filterBySlug.get(filterSlug)?.label ?? filterSlug;
-
-            return (
-              <span className="filter-chip" key={filterSlug}>
-                {label}
-                <button
-                  aria-label={`Remove ${label} filter`}
-                  onClick={() => onRemoveFilter(filterSlug)}
-                  type="button"
-                >
-                  ×
-                </button>
-              </span>
-            );
-          })
-        )}
-      </div>
-
       <label className="filter-select">
         <span className="visually-hidden">Add a filter</span>
         <select
@@ -64,6 +41,28 @@ export function ResultsFilterControls({
           ))}
         </select>
       </label>
+      <div aria-label="Active filters" className="filter-chips">
+        {activeFilters.length === 0 ? (
+          <span className="no-filters">No filters selected</span>
+        ) : (
+          activeFilters.map((filterSlug) => {
+            const label = filterBySlug.get(filterSlug)?.label ?? filterSlug;
+
+            return (
+              <span className="filter-chip" key={filterSlug}>
+                {label}
+                <button
+                  aria-label={`Remove ${label} filter`}
+                  onClick={() => onRemoveFilter(filterSlug)}
+                  type="button"
+                >
+                  ×
+                </button>
+              </span>
+            );
+          })
+        )}
+      </div>
     </>
   );
 }
