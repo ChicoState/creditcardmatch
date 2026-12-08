@@ -6,18 +6,33 @@ export function isHttpsApplyUrl(
   return Boolean(url && url.trim() && url.startsWith('https://'));
 }
 
-export function ApplyLink({ card }: { card: CatalogCard }) {
-  if (!isHttpsApplyUrl(card.applyUrl)) return null;
+export function ApplyLink({
+  card,
+  inline = false,
+}: {
+  card: CatalogCard;
+  inline?: boolean;
+}) {
+  if (!isHttpsApplyUrl(card.applyUrl)) return inline ? card.issuer : null;
 
   return (
     <a
       aria-label={`Apply for ${card.cardName} on ${card.issuer}'s site (opens in a new tab)`}
-      className="secondary-action apply-link"
+      className={inline ? undefined : 'secondary-action apply-link'}
       href={card.applyUrl}
       rel="noopener noreferrer"
       target="_blank"
     >
-      Apply on {card.issuer}&apos;s site
+      {inline ? (
+        <>
+          {card.issuer}{' '}
+          <span aria-hidden="true" className="apply-link-icon">
+            ↗
+          </span>
+        </>
+      ) : (
+        <>Apply on {card.issuer}&apos;s site</>
+      )}
     </a>
   );
 }

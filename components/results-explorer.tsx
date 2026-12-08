@@ -28,7 +28,7 @@ import {
   type ResultsMode,
 } from '../lib/results/query-string';
 import { ComparisonCart } from './comparison-cart';
-import { CatalogCardView } from './catalog-card';
+import { CatalogCardView, type SavedCardKind } from './catalog-card';
 import { ResultsFilterControls } from './results-filter-controls';
 import { SurveyAnswerSummary } from './survey-answer-summary';
 import type { SurveySubmission } from '../lib/config/survey';
@@ -46,6 +46,19 @@ interface ResultsExplorerProps {
   savedSurveyAnswers?: SurveySubmission | null;
   savedNotice?: boolean;
 }
+
+const savedCardMessages = {
+  bookmark: {
+    title: 'Card bookmarked',
+    link: 'View bookmarks',
+    href: '/bookmarks',
+  },
+  owned: {
+    title: 'Added to owned cards',
+    link: 'View owned cards',
+    href: '/account/current-cards',
+  },
+} as const;
 
 function subscribeToSurveyStorage() {
   return () => {};
@@ -79,6 +92,26 @@ export function ResultsExplorer({
   const router = useRouter();
   const surveyMode = mode === 'survey' || mode === 'saved';
   const [searchTerm, setSearchTerm] = useState('');
+  const [confirmation, setConfirmation] = useState<{
+    kind: SavedCardKind;
+    card: CatalogCard;
+  } | null>(null);
+  const confirmationMessage =
+    confirmation && savedCardMessages[confirmation.kind];
+
+  function confirmSavedCard(
+    card: CatalogCard,
+    kind: SavedCardKind,
+    saved: boolean,
+  ) {
+    setConfirmation((current) => {
+      if (saved) return { kind, card };
+      return current?.kind === kind && current.card.cardId === card.cardId
+        ? null
+        : current;
+    });
+  }
+
   const storedSurveyAnswers = useSyncExternalStore(
     subscribeToSurveyStorage,
     getBrowserSurveyStorageValue,
@@ -217,16 +250,6 @@ export function ResultsExplorer({
         </p>
       )}
       <ComparisonCart cards={cards} />
-      <ResultsFilterControls
-        activeFilters={activeFilters}
-        filters={filters}
-        onAddFilter={(filterSlug) =>
-          navigateToFilters(addFilterSlug(activeFilters, filterSlug))
-        }
-        onRemoveFilter={(filterSlug) =>
-          navigateToFilters(removeFilterSlug(activeFilters, filterSlug))
-        }
-      />
 
       {surveyMode && (
         <section
@@ -330,9 +353,19 @@ export function ResultsExplorer({
             onClick={toggleCurrentCards}
             type="button"
           >
-            Show Current Cards
+            Show Owned Cards
           </button>
         )}
+        <ResultsFilterControls
+          activeFilters={activeFilters}
+          filters={filters}
+          onAddFilter={(filterSlug) =>
+            navigateToFilters(addFilterSlug(activeFilters, filterSlug))
+          }
+          onRemoveFilter={(filterSlug) =>
+            navigateToFilters(removeFilterSlug(activeFilters, filterSlug))
+          }
+        />
       </div>
 
       <p aria-live="polite" className="result-count">
@@ -358,10 +391,10 @@ export function ResultsExplorer({
           </h2>
           {allMatchesAreCurrentCards ? (
             <p>
-              All matching cards are already in your Current Cards list. Turn on
-              Show Current Cards to see them.{' '}
+              All matching cards are already in your Owned Cards list. Turn on
+              Show Owned Cards to see them.{' '}
               <Link className="text-link" href="/account/current-cards">
-                Manage your current cards
+                Manage your owned cards
               </Link>
               .
             </p>
@@ -396,11 +429,45 @@ export function ResultsExplorer({
                 key={card.cardId}
                 matchedLabels={matchedLabels}
                 isOwned={currentCardIdSet?.has(card.cardId)}
+                onSavedCardChange={(kind, saved) =>
+                  confirmSavedCard(card, kind, saved)
+                }
                 showingBroaderOptions={showingBroaderOptions}
                 surveyMode={surveyMode}
               />
             );
           })}
+        </div>
+      )}
+      <div aria-atomic="true" aria-live="polite" className="visually-hidden">
+        {confirmation && confirmationMessage
+          ? `${confirmationMessage.title}. ${confirmation.card.cardName}.`
+          : ''}
+      </div>
+      {confirmation && confirmationMessage && (
+        <div className="catalog-confirmation">
+          <div
+            aria-hidden="true"
+            className="catalog-confirmation-icon"
+            data-kind={confirmation.kind}
+          >
+            {confirmation.kind === 'owned' && <span>✓</span>}
+          </div>
+          <div className="catalog-confirmation-copy">
+            <strong>{confirmationMessage.title}</strong>
+            <p>{confirmation.card.cardName}</p>
+            <Link className="text-link" href={confirmationMessage.href}>
+              {confirmationMessage.link} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <button
+            aria-label="Dismiss card confirmation"
+            className="catalog-confirmation-dismiss"
+            onClick={() => setConfirmation(null)}
+            type="button"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
       )}
     </>

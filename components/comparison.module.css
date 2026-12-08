@@ -1,9 +1,9 @@
 .cart {
   background: var(--panel);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--line);
   border-radius: var(--radius-medium);
-  margin: 1.5rem 0;
-  padding: 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
 }
 
 .cartHeading,
@@ -70,19 +70,26 @@
   min-width: 2.75rem;
 }
 .selectButton {
-  background: var(--panel);
+  background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--radius-small);
-  color: var(--accent-dark);
+  color: #fff;
   font-weight: 700;
   margin-top: 1rem;
   min-height: 3rem;
   padding: 0.75rem;
 }
+.selectButton[aria-pressed='false']:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
 .selectButton[aria-pressed='true'] {
   background: var(--accent-soft);
+  color: var(--accent-dark);
 }
+
 .selectButton:disabled {
+  background: var(--surface);
   border-color: var(--line);
   color: var(--muted-ink);
 }
@@ -91,7 +98,8 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-medium);
-  padding: 2rem;
+  padding: clamp(1.5rem, 6vw, 4.5rem) 1rem;
+  text-align: center;
 }
 .empty h2 {
   font-size: 1.75rem;
@@ -99,6 +107,8 @@
 .empty p {
   color: var(--muted-ink);
   line-height: 1.6;
+  margin-inline: auto;
+  max-width: 55ch;
 }
 .compareToolbar {
   align-items: center;
@@ -190,15 +200,6 @@
   clip-path: inset(50%);
 }
 
-@media (max-width: 36rem) {
-  :global(.site-header__content) {
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-  :global(.site-navigation) {
-    flex-wrap: wrap;
-  }
-}
 .removeButton {
   background-color: #ff4d4d;
   color: white;

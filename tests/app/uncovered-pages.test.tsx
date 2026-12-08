@@ -61,9 +61,7 @@ describe('uncovered app pages', () => {
   it('renders the first survey question', async () => {
     render(await SurveyPage());
 
-    expect(
-      screen.getByRole('heading', { name: 'Tell us what matters to you' }),
-    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: /^Survey$/ })).toBeVisible();
     expect(screen.getByText('Question 1 of 7')).toBeVisible();
   });
 });

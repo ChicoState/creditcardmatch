@@ -45,13 +45,56 @@ test('issue #2: a visitor can browse a non-empty active catalog', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'SEE CARD CATALOG' }).click();
+  await page.getByRole('link', { name: 'See card catalog' }).click();
 
   await expect(
-    page.getByRole('heading', { name: 'Our Recommendations' }),
+    page.getByRole('heading', { name: 'Card Catalog' }),
   ).toBeVisible();
   await expect(page.locator('article.result-card').first()).toBeVisible();
   await expect(page.getByText(/^[1-9]\d* matches?$/)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /Missing a card/ }),
+  ).toHaveAttribute('href', '/account/card-requests');
+});
+
+test('mobile homepage keeps navigation and all category shortcuts visible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+
+  const navigation = page.getByRole('navigation', {
+    name: 'Primary navigation',
+  });
+  for (const name of ['Survey', 'Card Catalog', 'Credit Card FAQ', 'Legal']) {
+    await expect(
+      navigation.getByRole('link', { name, exact: true }),
+    ).toBeVisible();
+  }
+
+  const main = page.getByRole('main');
+  const categories = [
+    ['Popular cards', 'popular-cards'],
+    ['Travel cards', 'travel-focus'],
+    ['Gas cards', 'gas-focus'],
+    ['Cashback cards', 'cashback'],
+  ];
+  for (const [name, slug] of categories) {
+    const link = main.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', `/results?filters=${slug}`);
+  }
+  await expect(main.getByRole('link', { name: /Dining/ })).toHaveCount(0);
+  const faq = await main
+    .getByRole('link', { name: 'Credit Card FAQ' })
+    .boundingBox();
+  const legal = await main
+    .getByRole('link', { name: 'Legal', exact: true })
+    .boundingBox();
+  expect(legal!.y).toBeGreaterThan(faq!.y);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(375);
 });
 
 test('numeric and slug card links target the same catalog card', async ({
@@ -76,7 +119,7 @@ test('every visible Apply link uses a secure new-tab destination', async ({
 }) => {
   await page.goto('/results');
 
-  const applyLinks = page.locator('article.result-card a.apply-link');
+  const applyLinks = page.locator('article.result-card .card-issuer a');
   const count = await applyLinks.count();
   expect(count).toBeGreaterThan(0);
   for (let index = 0; index < count; index += 1) {
@@ -343,7 +386,7 @@ test('hides a recently added current card from survey recommendations', async ({
     0,
   );
   const includeCurrentCards = page.getByRole('button', {
-    name: 'Show Current Cards',
+    name: 'Show Owned Cards',
   });
   await includeCurrentCards.click();
   await expect(page).toHaveURL(/\/results\?include-current-cards=1$/);

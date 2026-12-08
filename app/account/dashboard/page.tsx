@@ -7,8 +7,7 @@ export default async function AccountDashboardPage() {
 
   return (
     <main className="page-shell dashboard-page">
-      <p className="eyebrow">{account.username}&apos;s dashboard</p>
-      <h1>Make every card count.</h1>
+      <h1>Rewards dashboard</h1>
       <p className="account-intro">
         See where each card earns the most, adjust your spending assumptions,
         and estimate your yearly rewards.

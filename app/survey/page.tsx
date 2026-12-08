@@ -13,8 +13,7 @@ export default async function SurveyPage({
   return (
     <main className="page-shell survey-page">
       <header className="page-intro">
-        <p className="eyebrow">A few questions</p>
-        <h1>Tell us what matters to you</h1>
+        <h1>Survey</h1>
         <p>
           Your answers stay in this browser unless you choose to save them after
           signing in.

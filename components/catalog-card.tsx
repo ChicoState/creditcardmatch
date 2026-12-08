@@ -1,5 +1,9 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+
+import { addCardAction, removeCardAction } from '../lib/account/actions';
 import type { CardMatch } from '../lib/catalog/rank-cards';
 import type { CatalogCard } from '../lib/catalog/types';
 import { ApplyLink } from './apply-link';
@@ -7,11 +11,14 @@ import { BookmarkButton } from './bookmark-button';
 import { CompareButton } from './comparison-cart';
 import { CardArtwork } from './card-artwork';
 
+export type SavedCardKind = 'bookmark' | 'owned';
+
 interface CatalogCardProps {
   card: CatalogCard;
   isAuthenticated: boolean;
   initialBookmarked: boolean;
   isOwned?: boolean;
+  onSavedCardChange?: (kind: SavedCardKind, saved: boolean) => void;
   matchedLabels?: string[];
   cardMatch?: CardMatch;
   surveyMode?: boolean;
@@ -37,11 +44,36 @@ export function CatalogCardView({
   isAuthenticated,
   initialBookmarked,
   isOwned,
+  onSavedCardChange,
   matchedLabels = [],
   cardMatch,
   surveyMode = false,
   showingBroaderOptions = false,
 }: CatalogCardProps) {
+  const router = useRouter();
+  const [ownershipError, setOwnershipError] = useState(false);
+  const [updatingOwnership, startOwnershipUpdate] = useTransition();
+
+  function toggleOwnership() {
+    setOwnershipError(false);
+    startOwnershipUpdate(async () => {
+      const formData = new FormData();
+      formData.set('card_id', String(card.cardId));
+      try {
+        if (isOwned) {
+          await removeCardAction(formData);
+        } else if (!(await addCardAction(formData))) {
+          setOwnershipError(true);
+          return;
+        }
+        onSavedCardChange?.('owned', !isOwned);
+        router.refresh();
+      } catch {
+        setOwnershipError(true);
+      }
+    });
+  }
+
   const rating = showingBroaderOptions
     ? 'Broader option'
     : (cardMatch?.rating ?? 'Review fit');
@@ -55,7 +87,9 @@ export function CatalogCardView({
       />
       <div className="card-heading">
         <div>
-          <p className="card-issuer">{card.issuer}</p>
+          <p className="card-issuer">
+            <ApplyLink card={card} inline />
+          </p>
           <h2>{card.cardName}</h2>
         </div>
         <div className="card-labels">
@@ -64,15 +98,35 @@ export function CatalogCardView({
             cardName={card.cardName}
             initialBookmarked={initialBookmarked}
             isAuthenticated={isAuthenticated}
+            onBookmarkChange={(bookmarked) =>
+              onSavedCardChange?.('bookmark', bookmarked)
+            }
           />
-          {isOwned !== undefined && (
-            <span
+          {isAuthenticated && isOwned !== undefined && (
+            <button
+              aria-label={
+                isOwned
+                  ? `Owned Card: remove ${card.cardName} from Owned Cards`
+                  : `Not Owned: add ${card.cardName} to Owned Cards`
+              }
               className={
                 isOwned ? 'ownership-label is-owned' : 'ownership-label'
               }
+              disabled={updatingOwnership}
+              onClick={toggleOwnership}
+              type="button"
             >
-              {isOwned ? 'Owned Card' : 'Not Owned'}
-            </span>
+              {updatingOwnership
+                ? 'Updating…'
+                : isOwned
+                  ? 'Owned Card'
+                  : 'Not Owned'}
+            </button>
+          )}
+          {ownershipError && (
+            <p className="card-action-error" role="status">
+              Could not update ownership. Try again.
+            </p>
           )}
           {surveyMode && (
             <span
@@ -159,7 +213,6 @@ export function CatalogCardView({
           </p>
         )}
       </section>
-      <ApplyLink card={card} />
       <CompareButton card={card} />
     </article>
   );

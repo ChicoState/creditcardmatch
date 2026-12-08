@@ -180,13 +180,13 @@ function cardIdFromForm(formData: FormData): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-export async function addCardAction(formData: FormData): Promise<void> {
+export async function addCardAction(formData: FormData): Promise<boolean> {
   const user = await currentUser();
   const cardId = cardIdFromForm(formData);
-  if (!user || cardId === null) return;
+  if (!user || cardId === null) return false;
 
   const cards = selectVisibleCatalogCards(await getCatalogData());
-  if (!cards.some((card) => card.cardId === cardId)) return;
+  if (!cards.some((card) => card.cardId === cardId)) return false;
 
   const auth = await createAuthServerClient();
   const { error: profileError } = await auth
@@ -205,6 +205,7 @@ export async function addCardAction(formData: FormData): Promise<void> {
   revalidatePath('/account/current-cards');
   revalidatePath('/account/dashboard');
   revalidatePath('/results');
+  return true;
 }
 
 export async function removeCardAction(formData: FormData): Promise<void> {

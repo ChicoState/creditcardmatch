@@ -16,7 +16,7 @@ test('a signed-in user can get category card suggestions without saved survey an
   const response = await page.goto('/account/dashboard');
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole('heading', { name: 'Make every card count.' }),
+    page.getByRole('heading', { name: 'Rewards dashboard' }),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Estimated annual rewards earned' }),
@@ -29,7 +29,7 @@ test('a signed-in user can get category card suggestions without saved survey an
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Make every card count.' }),
+    page.getByRole('heading', { name: 'Rewards dashboard' }),
   ).toBeVisible();
 
   await page.goto('/account/current-cards');
