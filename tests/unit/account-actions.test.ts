@@ -171,21 +171,78 @@ describe('account save authorization and failure recovery', () => {
     );
     expect(mocks.updateUser).not.toHaveBeenCalled();
   });
+  it('rejects invalid image bytes before uploading or writing metadata', async () => {
+    const form = fields('photo', '');
+    form.set(
+      'photo',
+      new File(['invalid image'], 'photo.png', { type: 'image/png' }),
+    );
+
+    expect(await saveAccountDetails(form)).toEqual({
+      error:
+        'Choose a valid, still JPEG, PNG, or WebP photo up to 2 MB (maximum 16 megapixels).',
+    });
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
   it('uploads under the authenticated owner and removes the old photo after saving', async () => {
-    expect(await saveAccountDetails(await photo())).toEqual({ success: true });
+    let startMetadataWrite!: () => void;
+    const metadataStarted = new Promise<void>((resolve) => {
+      startMetadataWrite = resolve;
+    });
+    let finishMetadataWrite!: () => void;
+    const metadataResult = new Promise<{ error: null }>((resolve) => {
+      finishMetadataWrite = () => resolve({ error: null });
+    });
+    mocks.updateUser.mockImplementationOnce(() => {
+      startMetadataWrite();
+      return metadataResult;
+    });
+    const save = saveAccountDetails(await photo());
+
+    try {
+      await Promise.race([metadataStarted, save]);
+      expect(mocks.updateUser).toHaveBeenCalledOnce();
+      expect(mocks.remove).not.toHaveBeenCalled();
+    } finally {
+      finishMetadataWrite();
+    }
+
+    expect(await save).toEqual({ success: true });
     const path = mocks.upload.mock.calls[0][0];
     expect(path).toMatch(new RegExp(`^${id}/.+\\.webp$`));
     expect(mocks.updateUser).toHaveBeenCalledWith({
       data: { avatar_path: path },
     });
-    expect(mocks.remove).toHaveBeenCalledWith([
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith([
       `${id}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp`,
     ]);
+    expect(mocks.remove).toHaveBeenCalledAfter(mocks.updateUser);
+  });
+  it('keeps a previous avatar in another user’s folder out of storage deletion', async () => {
+    mocks.getUser.mockResolvedValue({
+      data: {
+        user: {
+          id,
+          user_metadata: {
+            avatar_path:
+              '22222222-2222-4222-8222-222222222222/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp',
+          },
+        },
+      },
+    });
+
+    expect(await saveAccountDetails(await photo())).toEqual({ success: true });
+    expect(mocks.updateUser).toHaveBeenCalledOnce();
+    expect(mocks.remove).not.toHaveBeenCalled();
   });
   it('removes only the new upload when metadata saving fails', async () => {
     mocks.updateUser.mockResolvedValue({ error: new Error('failure') });
     expect(await saveAccountDetails(await photo())).toHaveProperty('error');
-    expect(mocks.remove).toHaveBeenCalledWith([mocks.upload.mock.calls[0][0]]);
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith([
+      mocks.upload.mock.calls[0][0],
+    ]);
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
   it('does not replace metadata when upload fails', async () => {
