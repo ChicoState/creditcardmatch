@@ -14,12 +14,14 @@ import {
 } from '../../lib/account/data';
 import {
   parseFilterSlugs,
+  parseIncludeCurrentCards,
   parseResultsMode,
 } from '../../lib/results/query-string';
 
 interface ResultsPageProps {
   searchParams: Promise<{
     filters?: string | string[];
+    'include-current-cards'?: string;
     mode?: string;
     saved?: string;
   }>;
@@ -30,18 +32,20 @@ export const dynamic = 'force-dynamic';
 export default async function ResultsPage({ searchParams }: ResultsPageProps) {
   const {
     filters: filterQuery,
+    'include-current-cards': includeCurrentCardsQuery,
     mode: modeQuery,
     saved: savedQuery,
   } = await searchParams;
   const mode = parseResultsMode(modeQuery);
+  const includeCurrentCards = parseIncludeCurrentCards(
+    includeCurrentCardsQuery,
+  );
   const [catalog, bookmarkedCardIds, account, currentCardIds] =
     await Promise.all([
       getCatalogData(),
       getBookmarkedCardIds(),
       getCurrentHeaderAccount(),
-      mode === 'survey' || mode === 'saved'
-        ? getCurrentCardIds()
-        : Promise.resolve([]),
+      getCurrentCardIds().catch(() => null),
     ]);
   const activeFilters = parseFilterSlugs(filterQuery);
   const savedSurvey = mode === 'saved' ? await getSavedSurveyAnswers() : null;
@@ -87,7 +91,8 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
         mode={mode}
         missingFilterSlugs={missingFilterSlugs}
         bookmarkedCardIds={bookmarkedCardIds}
-        currentCardIds={currentCardIds}
+        currentCardIds={account ? currentCardIds : null}
+        includeCurrentCards={includeCurrentCards}
         isAuthenticated={Boolean(account)}
         savedSurveyAnswers={
           savedSurvey && 'answers' in savedSurvey ? savedSurvey.answers : null

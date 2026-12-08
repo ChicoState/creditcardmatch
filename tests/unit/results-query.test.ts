@@ -4,6 +4,7 @@ import {
   addFilterSlug,
   buildResultsHref,
   parseFilterSlugs,
+  parseIncludeCurrentCards,
   parseResultsMode,
   removeFilterSlug,
 } from '../../lib/results/query-string';
@@ -23,6 +24,12 @@ describe('results query-string helpers', () => {
     expect(buildResultsHref(['cashback'], 'survey')).toBe(
       '/results?mode=survey&filters=cashback',
     );
+    expect(buildResultsHref([], 'browse', true)).toBe(
+      '/results?include-current-cards=1',
+    );
+    expect(buildResultsHref(['cashback'], 'browse', true)).toBe(
+      '/results?include-current-cards=1&filters=cashback',
+    );
   });
 
   it('adds and removes filters without mutating the input', () => {
@@ -40,5 +47,12 @@ describe('results query-string helpers', () => {
     expect(parseResultsMode(undefined)).toBe('browse');
     expect(parseResultsMode('anything-else')).toBe('browse');
     expect(parseResultsMode('survey')).toBe('survey');
+  });
+
+  it('parses the opt-in current-card catalog setting', () => {
+    expect(parseIncludeCurrentCards('1')).toBe(true);
+    expect(parseIncludeCurrentCards('0')).toBe(false);
+    expect(parseIncludeCurrentCards('anything-else')).toBe(false);
+    expect(parseIncludeCurrentCards(undefined)).toBe(false);
   });
 });

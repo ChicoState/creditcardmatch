@@ -107,46 +107,121 @@ describe('ResultsExplorer card details', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('silently removes current cards while leaving other survey matches visible', async () => {
-    saveSurveyAnswers(surveyAnswers);
+  it.each(['browse', 'survey', 'saved'] as const)(
+    'toggles owned matches in %s results and labels each card',
+    (mode) => {
+      saveSurveyAnswers(surveyAnswers);
+      const [ownedCard, bookmarkedCard] = catalogFixture.creditCards;
+      const results = (includeCurrentCards = false) => (
+        <ResultsExplorer
+          activeFilters={['cashback']}
+          bookmarkedCardIds={[bookmarkedCard.card_id]}
+          cards={selectVisibleCatalogCards(catalogFixture)}
+          currentCardIds={[ownedCard.card_id]}
+          filters={catalogFixture.filters}
+          includeCurrentCards={includeCurrentCards}
+          isAuthenticated
+          mode={mode}
+          savedSurveyAnswers={surveyAnswers}
+        />
+      );
+      const { rerender } = render(results(), { wrapper: ComparisonProvider });
+      const modeQuery = mode === 'browse' ? '' : `mode=${mode}&`;
 
-    render(
-      <ResultsExplorer
-        activeFilters={[]}
-        cards={selectVisibleCatalogCards(catalogFixture)}
-        currentCardIds={[catalogFixture.creditCards[0].card_id]}
-        filters={catalogFixture.filters}
-        mode="survey"
-      />,
-      { wrapper: ComparisonProvider },
-    );
-
-    await waitFor(() => {
+      const toggle = screen.getByRole('button', { name: 'Show Current Cards' });
+      const ownedHeading = { name: 'Harbor Starter Card' };
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
       expect(
-        screen.queryByRole('heading', { name: 'Harbor Starter Card' }),
+        screen.queryByRole('heading', ownedHeading),
       ).not.toBeInTheDocument();
-    });
-    expect(
-      screen.getByRole('heading', { name: 'Aurora Everyday Card' }),
-    ).toBeVisible();
-    expect(
-      screen.queryByText(/already in your current cards/i),
-    ).not.toBeInTheDocument();
-  });
+      const unownedCard = screen
+        .getByRole('heading', { name: 'Aurora Everyday Card' })
+        .closest('article')!;
+      expect(
+        within(unownedCard).getByText('Not Owned', { exact: true }),
+      ).toBeVisible();
+      expect(
+        within(unownedCard).getByRole('button', {
+          name: 'Remove Aurora Everyday Card from bookmarks',
+        }),
+      ).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(toggle);
+      expect(navigation.push).toHaveBeenLastCalledWith(
+        `/results?${modeQuery}include-current-cards=1&filters=cashback`,
+        { scroll: false },
+      );
+      rerender(results(true));
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      const ownedResult = screen
+        .getByRole('heading', ownedHeading)
+        .closest('article')!;
+      expect(
+        within(ownedResult).getByText('Owned Card', { exact: true }),
+      ).toBeVisible();
+      expect(unownedCard).toBeVisible();
+
+      const search = screen.getByRole('searchbox', { name: 'Search cards' });
+      fireEvent.change(search, { target: { value: 'Aurora' } });
+      expect(
+        screen.queryByRole('heading', ownedHeading),
+      ).not.toBeInTheDocument();
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.change(search, { target: { value: '' } });
+      expect(screen.getByRole('heading', ownedHeading)).toBeVisible();
+
+      fireEvent.click(toggle);
+      expect(navigation.push).toHaveBeenLastCalledWith(
+        `/results?${modeQuery}filters=cashback`,
+        { scroll: false },
+      );
+      rerender(results());
+      expect(
+        screen.queryByRole('heading', ownedHeading),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([false, true])(
+    'keeps results usable without ownership data (signed in: %s)',
+    (isAuthenticated) => {
+      render(
+        <ResultsExplorer
+          activeFilters={[]}
+          cards={selectVisibleCatalogCards(catalogFixture)}
+          filters={catalogFixture.filters}
+          isAuthenticated={isAuthenticated}
+        />,
+        { wrapper: ComparisonProvider },
+      );
+
+      expect(
+        screen.getByRole('heading', { name: 'Harbor Starter Card' }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: 'Show Current Cards' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Not Owned', { exact: true }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('explains when every survey recommendation is already a current card', async () => {
     saveSurveyAnswers(surveyAnswers);
 
-    render(
+    const results = (includeCurrentCards = false) => (
       <ResultsExplorer
         activeFilters={[]}
         cards={selectVisibleCatalogCards(catalogFixture)}
         currentCardIds={catalogFixture.creditCards.map((card) => card.card_id)}
         filters={catalogFixture.filters}
+        includeCurrentCards={includeCurrentCards}
+        isAuthenticated
         mode="survey"
-      />,
-      { wrapper: ComparisonProvider },
+      />
     );
+    const { rerender } = render(results(), { wrapper: ComparisonProvider });
 
     await waitFor(() => {
       expect(
@@ -156,11 +231,16 @@ describe('ResultsExplorer card details', () => {
       ).toBeVisible();
     });
     expect(screen.getByRole('status')).toHaveTextContent(
-      'All matching cards are already in your current cards. Manage your current cards to update which recommendations appear.',
+      'All matching cards are already in your Current Cards list. Turn on Show Current Cards to see them.',
     );
     expect(
       screen.getByRole('link', { name: 'Manage your current cards' }),
     ).toHaveAttribute('href', '/account/current-cards');
+    fireEvent.click(screen.getByRole('button', { name: 'Show Current Cards' }));
+    rerender(results(true));
+    expect(
+      screen.getAllByText('Owned Card', { exact: true }).length,
+    ).toBeGreaterThan(0);
   });
 
   it('shows a secure issuer apply link with an accessible new-tab name', () => {

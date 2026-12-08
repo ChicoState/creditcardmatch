@@ -109,21 +109,20 @@ export async function getOptionalSavedSurveyAnswers(): Promise<SavedSurveyState 
   return readSavedSurveyAnswers(auth, data.user.id);
 }
 
-export async function getCurrentCardIds(): Promise<number[]> {
+export async function getCurrentCardIds(): Promise<number[] | null> {
   let auth: Awaited<ReturnType<typeof createAuthServerClient>>;
   try {
     auth = await createAuthServerClient();
   } catch {
     // Public results can render when no request-scoped auth context exists.
-    return [];
+    return null;
   }
   const {
     data: { user },
     error: userError,
   } = await auth.auth.getUser();
 
-  if (userError) return [];
-  if (!user) return [];
+  if (userError || !user) return null;
 
   const { data, error } = await auth
     .from('user_card_roster')

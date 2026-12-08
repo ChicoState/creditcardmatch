@@ -204,6 +204,7 @@ export async function addCardAction(formData: FormData): Promise<void> {
 
   revalidatePath('/account/current-cards');
   revalidatePath('/account/dashboard');
+  revalidatePath('/results');
 }
 
 export async function removeCardAction(formData: FormData): Promise<void> {
@@ -222,6 +223,7 @@ export async function removeCardAction(formData: FormData): Promise<void> {
 
   revalidatePath('/account/current-cards');
   revalidatePath('/account/dashboard');
+  revalidatePath('/results');
 }
 
 export async function saveCardRosterAction(formData: FormData): Promise<void> {
@@ -261,6 +263,7 @@ export async function saveCardRosterAction(formData: FormData): Promise<void> {
 
   revalidatePath('/account/current-cards');
   revalidatePath('/account/dashboard');
+  revalidatePath('/results');
 }
 
 export interface SurveySaveResult {

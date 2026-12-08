@@ -303,6 +303,20 @@ test('hides a recently added current card from survey recommendations', async ({
     page.getByRole('heading', { name: cardName ?? '' }),
   ).toBeVisible();
 
+  await page.goto('/results');
+  await expect(page.getByRole('heading', { name: cardName ?? '' })).toHaveCount(
+    0,
+  );
+  const includeCurrentCards = page.getByRole('button', {
+    name: 'Show Current Cards',
+  });
+  await includeCurrentCards.click();
+  await expect(page).toHaveURL(/\/results\?include-current-cards=1$/);
+  await expect(includeCurrentCards).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('heading', { name: cardName ?? '' }),
+  ).toBeVisible();
+
   await page.goto('/results?mode=survey&filters=cashback');
   await expect(page.getByRole('heading', { name: cardName ?? '' })).toHaveCount(
     0,

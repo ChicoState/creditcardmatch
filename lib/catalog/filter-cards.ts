@@ -1,5 +1,15 @@
 import type { CatalogCard } from './types';
 
+export function filterCurrentCards(
+  cards: CatalogCard[],
+  currentCardIds: ReadonlySet<number> | null,
+  includeCurrentCards: boolean,
+): CatalogCard[] {
+  if (includeCurrentCards || !currentCardIds?.size) return cards;
+
+  return cards.filter((card) => !currentCardIds.has(card.cardId));
+}
+
 export function filterCards(
   cards: CatalogCard[],
   activeFilters: string[],
