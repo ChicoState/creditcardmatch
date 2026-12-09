@@ -119,6 +119,16 @@ describe.each([
       expected: fallback,
     },
     {
+      name: 'a current-directory path that normalizes to a protocol-relative URL',
+      value: '/.//evil.com',
+      expected: fallback,
+    },
+    {
+      name: 'a parent-directory path that normalizes to a protocol-relative URL',
+      value: '/..//evil.com',
+      expected: fallback,
+    },
+    {
       name: 'a file-valued next field',
       value: new File(['/catalog'], 'next.txt'),
       expected: fallback,
@@ -254,8 +264,7 @@ describe('login credential errors', () => {
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
-  // Login currently forwards these values as an empty password to Supabase.
-  it.fails.each([
+  it.each([
     { name: 'a missing', value: null },
     { name: 'an empty', value: '' },
     { name: 'a file-valued', value: new File(['password'], 'password.txt') },
@@ -270,6 +279,24 @@ describe('login credential errors', () => {
     const state = await loginAction(EMPTY_AUTH_STATE, form);
 
     expect(mocks.signInWithPassword).not.toHaveBeenCalled();
-    expect(state.fieldErrors.password).toEqual(expect.any(String));
+    expect(state).toEqual({
+      username,
+      fieldErrors: { password: 'Password is required.' },
+    });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it('passes a short, digitless password through to sign-in', async () => {
+    const form = authForm();
+    const password = 'legacy';
+    form.set('password', password);
+
+    await expect(loginAction(EMPTY_AUTH_STATE, form)).rejects.toBe(
+      redirectSignal,
+    );
+    expect(mocks.signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+      ...credentials,
+      password,
+    });
   });
 });

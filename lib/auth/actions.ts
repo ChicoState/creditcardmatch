@@ -124,6 +124,8 @@ export async function loginAction(
   const usernameError = validateUsername(username);
   if (usernameError)
     return { username, fieldErrors: { username: usernameError } };
+  if (password === '')
+    return { username, fieldErrors: { password: 'Password is required.' } };
 
   const auth = await createAuthServerClient();
   const { error } = await auth.auth.signInWithPassword({
