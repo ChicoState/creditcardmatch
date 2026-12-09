@@ -17,10 +17,12 @@ async function completeSurvey(
   {
     annualFee = 'Yes',
     creditScore = 'Good (670–739)',
+    grocerySpend = '425',
     primaryGoal = 'Cash back',
   }: {
     annualFee?: 'Yes' | 'No';
     creditScore?: string;
+    grocerySpend?: string;
     primaryGoal?: string;
   } = {},
 ) {
@@ -32,7 +34,7 @@ async function completeSurvey(
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel('Groceries and supermarkets').check();
   await page.getByRole('button', { name: 'Next question' }).click();
-  await page.getByLabel('Groceries and supermarkets').fill('425');
+  await page.getByLabel('Groceries and supermarkets').fill(grocerySpend);
   await page.getByRole('button', { name: 'Next question' }).click();
   await page.getByLabel(annualFee, { exact: true }).check();
   await page.getByRole('button', { name: 'Next question' }).click();
@@ -141,6 +143,35 @@ test('issue #3: every shown card matches the active filter', async ({
   );
 });
 
+test('catalog filters for points and miles cards', async ({ page }) => {
+  await page.goto('/results');
+  await page
+    .getByLabel('Add a filter')
+    .selectOption({ label: 'Points & Miles' });
+  await expect(page).toHaveURL(/\/results\?filters=points-and-miles$/);
+
+  const cards = page.locator('article.result-card');
+  await expect(
+    cards.filter({ hasText: 'American Express Gold Card' }),
+  ).toBeVisible();
+  await expect(cards.filter({ hasText: 'Venture Rewards' })).toBeVisible();
+  await expect(
+    cards.filter({ hasText: 'Blue Cash Everyday Card' }),
+  ).toHaveCount(0);
+  await expect(cards.filter({ hasText: 'Platinum Secured' })).toHaveCount(0);
+  await expectEveryCardToExplain(
+    cards,
+    'Matches every active filter: Points & Miles.',
+  );
+
+  await page
+    .getByRole('button', { name: 'Remove Points & Miles filter' })
+    .click();
+  await expect(
+    cards.filter({ hasText: 'Blue Cash Everyday Card' }),
+  ).toBeVisible();
+});
+
 test('spending focus filters return cards with the matching reward category', async ({
   page,
 }) => {
@@ -215,6 +246,39 @@ test('issue #3: a cash-back survey path returns a focused shortlist', async ({
     page.locator('article.result-card'),
     'Category match: Groceries and supermarkets.',
   );
+});
+
+test('survey cards show their own cap-adjusted rewards before fees', async ({
+  page,
+}) => {
+  await page.goto('/survey');
+  await completeSurvey(page, { grocerySpend: '600' });
+  await page.getByRole('button', { name: 'SEE MY MATCHES' }).click();
+
+  const everydayCard = page.locator('article.result-card').filter({
+    has: page.getByRole('heading', {
+      name: 'Blue Cash Everyday Card',
+      exact: true,
+    }),
+  });
+  const preferredCard = page.locator('article.result-card').filter({
+    has: page.getByRole('heading', {
+      name: 'Blue Cash Preferred Card',
+      exact: true,
+    }),
+  });
+  await expect(everydayCard.locator('.score-reasons')).toContainText(
+    'Estimated annual rewards before fees — $192 for matched spending.',
+  );
+  await expect(everydayCard.locator('.score-reasons')).toContainText(
+    'Groceries cap exceeded ($6,000 per year). $1,200 of annual spending earns 1% after the cap.',
+  );
+  await expect(preferredCard.locator('.score-reasons')).toContainText(
+    'Estimated annual rewards before fees — $372 for matched spending.',
+  );
+  await expect(
+    preferredCard.getByText('Annual fee', { exact: true }),
+  ).toBeVisible();
 });
 
 test('issue #9: result chips match filters derived from the survey', async ({
@@ -306,7 +370,7 @@ test('declining annual fees in the survey shows the No Annual Fee chip', async (
   await page.goto('/survey');
   await completeSurvey(page, {
     annualFee: 'No',
-    primaryGoal: 'Travel rewards',
+    primaryGoal: 'Points & Miles',
   });
   await page.getByRole('button', { name: 'SEE MY MATCHES' }).click();
 

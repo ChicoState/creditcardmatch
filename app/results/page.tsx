@@ -18,6 +18,14 @@ import {
   parseResultsMode,
 } from '../../lib/results/query-string';
 
+// This catalog filter derives its membership from the card's reward type.
+const POINTS_FILTER = {
+  filter_id: -1,
+  slug: 'points-and-miles',
+  label: 'Points & Miles',
+  description: 'Cards that earn points or miles.',
+};
+
 interface ResultsPageProps {
   searchParams: Promise<{
     filters?: string | string[];
@@ -57,13 +65,18 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
           ({ filter_slug }) => filter_slug,
         )
       : activeFilters;
-  const cards = selectVisibleCatalogCards(catalog);
+  const filters = [...catalog.filters, POINTS_FILTER];
+  const cards = selectVisibleCatalogCards(catalog).map((card) =>
+    card.rewardType === 'points' || card.rewardType === 'miles'
+      ? { ...card, filterSlugs: [...card.filterSlugs, POINTS_FILTER.slug] }
+      : card,
+  );
   const missingFilterSlugs =
     process.env.NODE_ENV === 'production'
       ? []
       : findMissingFilterSlugs(
           [...SURVEY_FILTER_SLUGS, ...savedFilters],
-          catalog.filters,
+          filters,
         );
 
   return (
@@ -86,7 +99,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
       <ResultsExplorer
         activeFilters={savedFilters}
         cards={cards}
-        filters={catalog.filters}
+        filters={filters}
         mode={mode}
         missingFilterSlugs={missingFilterSlugs}
         bookmarkedCardIds={bookmarkedCardIds}

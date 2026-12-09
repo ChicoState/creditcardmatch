@@ -36,6 +36,67 @@ function card(overrides: Partial<CatalogCard>): CatalogCard {
 }
 
 describe('calculateDashboardRewards', () => {
+  it('values capped travel points and switches to cash back afterward', () => {
+    const groceries = {
+      categorySlug: 'groceries',
+      categoryLabel: 'Groceries',
+      rewardRate: 4,
+      spendCap: 300,
+      capPeriod: 'month' as const,
+      rateAfterCap: 1,
+    };
+    const travel = card({
+      slug: 'amex-gold',
+      cardName: 'Amex Gold',
+      rewardType: 'points',
+      rewardCategories: [groceries],
+    });
+    const cash = card({
+      cardId: 2,
+      rewardCategories: [
+        {
+          ...groceries,
+          categorySlug: 'other',
+          rewardRate: 3,
+          spendCap: null,
+          capPeriod: null,
+        },
+      ],
+    });
+    const spend = [
+      {
+        categorySlug: 'groceries',
+        categoryName: 'Groceries',
+        monthlyAmount: 500,
+      },
+    ];
+
+    const result = calculateDashboardRewards({ roster: [travel, cash], spend });
+
+    expect(result.pointsEarned).toBe(14400);
+    expect(result.pointsValue).toBeCloseTo(237.6);
+    expect(result.cashbackValue).toBe(72);
+    expect(result.categories[0].allocations).toMatchObject([
+      {
+        cardName: 'Amex Gold',
+        annualSpend: 3600,
+        annualCap: 3600,
+        redemption: { label: 'Avianca LifeMiles transfer', centsPerUnit: 1.65 },
+      },
+      { cardName: 'Test Card', annualSpend: 2400, rewardRate: 3 },
+    ]);
+    expect(
+      calculateIncrementalAnnualRewards({
+        candidate: cash,
+        roster: [travel],
+        spend,
+      }),
+    ).toMatchObject({
+      incrementalRewardsValue: expect.closeTo(32.4),
+      suggestedCategories: [{ currentCardName: 'Amex Gold' }],
+    });
+  });
+
   it('chooses the highest-value roster card for each category', () => {
     const result = calculateDashboardRewards({
       roster: [
@@ -164,6 +225,20 @@ describe('calculateDashboardRewards', () => {
       }),
       roster: [
         card({
+          cardId: 2,
+          cardName: 'Lower Rewards Card',
+          rewardCategories: [
+            {
+              categorySlug: 'groceries',
+              categoryLabel: 'Groceries',
+              rewardRate: 2,
+              spendCap: null,
+              capPeriod: null,
+              rateAfterCap: null,
+            },
+          ],
+        }),
+        card({
           rewardCategories: [
             {
               categorySlug: 'groceries',
@@ -186,6 +261,13 @@ describe('calculateDashboardRewards', () => {
     });
 
     expect(result.incrementalRewardsValue).toBe(120);
+    expect(result.suggestedCategories).toEqual([
+      {
+        categorySlug: 'groceries',
+        categoryName: 'Groceries',
+        currentCardName: 'Test Card',
+      },
+    ]);
     expect(result.annualFee).toBe(25);
     expect(result.netAnnualRewards).toBe(95);
   });
@@ -237,6 +319,9 @@ describe('calculateDashboardRewards', () => {
     });
 
     expect(result.incrementalRewardsValue).toBe(48);
+    expect(result.suggestedCategories).toEqual([
+      { categorySlug: 'travel', categoryName: 'Travel', currentCardName: null },
+    ]);
     expect(result.netAnnualRewards).toBe(48);
   });
 });

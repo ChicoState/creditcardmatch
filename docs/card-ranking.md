@@ -64,7 +64,7 @@ shorter, more specific spending messages:
   category does not support monthly spending yet.
 - `Monthly spending is not supported for some selected categories.` when a
   selection mixes supported and unsupported categories.
-- `Monthly spending: fits this card’s reward structure` when the amount is
+- `Monthly spending is used to estimate rewards.` when the amount is
   available and used.
 
 The distinction matters because an omitted amount is a user-input situation,
@@ -157,6 +157,22 @@ available, including reward rate, spending caps, cap periods, and any rate
 after a cap. The intended calculation estimates how well the card rewards the
 user’s reported spending rather than treating every category match equally.
 
+Use reported monthly amounts to project steady spending across a year. Apply
+each structured cap over its monthly, quarterly, or annual period and use the
+documented after-cap rate for excess spending. Use the resulting effective
+reward rate in the existing spending-fit score.
+
+- Under `Why this rating`, show `Estimated annual rewards before fees` for
+  matched categories with reported spending when the dollar value can be
+  calculated. The card displays its annual fee separately.
+- When projected spending exceeds a cap, identify the category, cap period,
+  and how much spending earns the after-cap rate. If that rate is missing,
+  explain that it is unavailable, omit the dollar estimate, and score only
+  the documented earnings for that category.
+- A card with an unknown point or mile value cannot show a dollar estimate
+  for spending that earns those rewards. A cap reached exactly has no excess
+  spending to explain.
+
 ## Credit-score rules
 
 Credit compatibility is a ranking signal, not a visibility filter.
@@ -234,7 +250,7 @@ Examples:
 - `No matching category rewards were found.`
 - `No monthly amount was provided.`
 - `Monthly spending is not supported for this category.`
-- `Monthly spending: fits this card’s reward structure`
+- `Monthly spending is used to estimate rewards.`
 - `Credit range: confirmed fit`
 - `Credit range: unknown, so this card is rated Okay`
 - `Annual fee: does not match your preference`

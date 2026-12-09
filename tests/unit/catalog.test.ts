@@ -309,3 +309,164 @@ describe('rankCards', () => {
     );
   });
 });
+
+describe('survey reward estimates', () => {
+  const card = {
+    ...selectVisibleCatalogCards(catalogFixture)[1],
+    annualFee: 95,
+    rewardType: 'cashback' as const,
+  };
+  const groceries = card.rewardCategories[0];
+  const surveyAnswers: SurveySubmission = {
+    accepts_annual_fee: true,
+    card_filter_preferences: [],
+    category_monthly_spend: [
+      { category_slug: 'groceries', monthly_amount: 600 },
+    ],
+    credit_score_band: 'good',
+    extra_benefit_slugs: [],
+    income_range: '60001_to_80000',
+    primary_goal: 'cash_back',
+    priority_category_slugs: ['groceries'],
+    user_filter_preferences: [],
+    user_preferences: {
+      accepts_annual_fee: true,
+      wants_travel_rewards: false,
+    },
+  };
+  const context = { activeFilters: [], surveyAnswers };
+
+  it.each([
+    ['month', 500, '$500'],
+    ['quarter', 1500, '$1,500'],
+    ['year', 6000, '$6,000'],
+  ] as const)(
+    'accounts for a cap per %s in the score and explanations',
+    (capPeriod, spendCap, capLabel) => {
+      const cappedCard = {
+        ...card,
+        rewardCategories: [
+          { ...groceries, rewardRate: 3, capPeriod, spendCap, rateAfterCap: 1 },
+        ],
+      };
+      const uncappedCard = {
+        ...card,
+        cardName: 'Uncapped card',
+        rewardCategories: [{ ...groceries, rewardRate: 2.8 }],
+      };
+
+      expect(rankCards([cappedCard, uncappedCard], context)[0]).toBe(
+        uncappedCard,
+      );
+      expect(getCardMatch(cappedCard, context).reasons).toEqual(
+        expect.arrayContaining([
+          'Estimated annual rewards before fees — $192 for matched spending.',
+          `Groceries cap exceeded (${capLabel} per ${capPeriod}). $1,200 of annual spending earns 1% after the cap.`,
+        ]),
+      );
+      expect(getCardMatch(uncappedCard, context).reasons).toContain(
+        'Estimated annual rewards before fees — $201.60 for matched spending.',
+      );
+    },
+  );
+
+  it('values points and applies an explicit zero rate above the cap', () => {
+    const match = getCardMatch(
+      {
+        ...card,
+        rewardType: 'points',
+        pointValueCents: 1.25,
+        rewardCategories: [
+          {
+            ...groceries,
+            rewardRate: 3,
+            capPeriod: 'year',
+            spendCap: 6000,
+            rateAfterCap: 0,
+          },
+        ],
+      },
+      context,
+    );
+
+    expect(match.reasons).toContain(
+      'Estimated annual rewards before fees — $225 for matched spending.',
+    );
+    expect(match.reasons).toContain(
+      'Groceries cap exceeded ($6,000 per year). $1,200 of annual spending earns 0 points per dollar after the cap.',
+    );
+  });
+
+  it('explains a cap with a missing after-cap rate and scores only known earnings', () => {
+    const cappedCard = {
+      ...card,
+      rewardCategories: [
+        {
+          ...groceries,
+          rewardRate: 3,
+          capPeriod: 'year' as const,
+          spendCap: 6000,
+          rateAfterCap: null,
+        },
+      ],
+    };
+    const match = getCardMatch(cappedCard, context);
+
+    expect(match.score).toBe(
+      getCardMatch(
+        {
+          ...cappedCard,
+          rewardCategories: [
+            { ...cappedCard.rewardCategories[0], rateAfterCap: 0 },
+          ],
+        },
+        context,
+      ).score,
+    );
+    expect(match.reasons).toContain(
+      'Groceries cap exceeded ($6,000 per year). The rate for $1,200 of annual spending above the cap is unavailable.',
+    );
+    expect(match.reasons.join(' ')).not.toContain('Estimated annual rewards');
+  });
+
+  it('shows the estimate at exactly the cap even if the after-cap rate is missing', () => {
+    const match = getCardMatch(
+      {
+        ...card,
+        rewardCategories: [
+          {
+            ...groceries,
+            rewardRate: 3,
+            capPeriod: 'year',
+            spendCap: 7200,
+            rateAfterCap: null,
+          },
+        ],
+      },
+      context,
+    );
+
+    expect(match.reasons).toContain(
+      'Estimated annual rewards before fees — $216 for matched spending.',
+    );
+    expect(match.reasons.join(' ')).not.toContain('cap exceeded');
+  });
+
+  it('omits the estimate when spending or the point value is missing', () => {
+    const missingSpend = getCardMatch(card, {
+      ...context,
+      surveyAnswers: { ...surveyAnswers, category_monthly_spend: [] },
+    });
+    const missingPointValue = getCardMatch(
+      { ...card, rewardType: 'points', pointValueCents: null },
+      context,
+    );
+
+    expect(missingSpend.reasons.join(' ')).not.toContain(
+      'Estimated annual rewards',
+    );
+    expect(missingPointValue.reasons.join(' ')).not.toContain(
+      'Estimated annual rewards',
+    );
+  });
+});
